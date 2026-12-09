@@ -27,6 +27,7 @@
     button, input { font: inherit; color: inherit; }
     button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
     .muted { color: var(--muted); }
+    .hidden { display: none !important; }
 
     .topbar {
       position: sticky; top: 0; z-index: 20;
@@ -36,6 +37,8 @@
     }
     .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.03em; }
     .topbar p { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .topbar-btns { display: flex; align-items: center; gap: 8px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 16px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #d94a5f; flex: 0 0 auto; }
     .dot.on { background: #3ecf8e; }
 
@@ -50,16 +53,29 @@
     .total small { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
 
     .list { display: grid; gap: 8px; }
+    .row-wrap { position: relative; overflow: hidden; border-radius: 18px; }
+    .sw-bg {
+      position: absolute; inset: 0; z-index: 0; opacity: 0;
+      background: #d94a5f; color: #fff; border-radius: 18px;
+      display: flex; align-items: center; font-size: 14px; font-weight: 900;
+    }
+    .sw-left { justify-content: flex-start; padding-left: 18px; }
+    .sw-right { justify-content: flex-end; padding-right: 18px; }
+    .sw-bg .ico { font-size: 20px; margin: 0 8px; }
     .row {
+      position: relative; z-index: 1; margin: 0;
       display: flex; align-items: center; gap: 12px; padding: 13px 14px;
       border: 1px solid var(--line); border-radius: 18px; background: var(--card);
-      box-shadow: var(--shadow); cursor: pointer;
+      box-shadow: var(--shadow); cursor: pointer; transition: transform .15s ease;
     }
+    .row.swiping { transition: none; }
     .row .who { font-size: 22px; flex: 0 0 auto; }
     .row .info { flex: 1; min-width: 0; }
     .row .ml { font-size: 17px; font-weight: 900; }
     .row .time { font-size: 12px; font-weight: 700; color: var(--muted); }
     .empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 20px; font-weight: 700; }
+
+    .ver { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; }
 
     .fab {
       position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
@@ -78,7 +94,6 @@
     }
     .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
     .sheet-head h3 { margin: 0; font-size: 20px; }
-    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; font-size: 16px; }
 
     .field { display: block; margin: 14px 0; }
     .field-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 900; color: var(--muted); }
@@ -93,10 +108,7 @@
       border: 1px solid var(--line); background: var(--bg); font-weight: 800; white-space: nowrap;
     }
     .who-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .who-btn {
-      padding: 13px; border-radius: 16px; border: 1px solid var(--line);
-      background: var(--bg); font-weight: 900; font-size: 15px;
-    }
+    .who-btn { padding: 13px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); font-weight: 900; font-size: 15px; }
     .who-btn.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
@@ -104,7 +116,7 @@
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-ghost { background: var(--bg); border: 1px solid var(--line); }
     .btn-danger { background: rgba(255,90,110,.12); color: #d94a5f; border: 1px solid rgba(255,90,110,.2); }
-    .btn-wide { width: 100%; }
+    .btn-wide { width: 100%; margin-top: 10px; }
 
     .toast {
       position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
@@ -113,34 +125,36 @@
       pointer-events: none; transition: opacity .2s; text-align: center;
     }
     .toast.show { opacity: 1; }
-    .row-wrap { position: relative; overflow: hidden; border-radius: 18px; }
-    .row-swipe-bg {
-      position: absolute; inset: 0; z-index: 0;
-      background: #d94a5f; color: #fff;
-      display: flex; align-items: center; justify-content: flex-start;
-      padding-left: 18px; font-size: 14px; font-weight: 900;
-      border-radius: 18px;
-    }
-    .row-swipe-bg .ico { font-size: 22px; margin-right: 8px; }
-    .list .row { position: relative; z-index: 1; margin: 0; border-radius: 18px; transition: transform .15s ease; }
-    .list .row.swiping { transition: none; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div>
-      <h1>🍼 Biberon</h1>
+      <h1 id="appTitle">🍼 Biberon</h1>
       <p id="topDate">…</p>
     </div>
-    <div id="connDot" class="dot" title="Connessione al server"></div>
+    <div class="topbar-btns">
+      <button id="viewBtn" class="icon-btn" type="button" aria-label="Cambia vista">📏</button>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Tema">🌓</button>
+      <div id="connDot" class="dot" title="Connessione al server"></div>
+    </div>
   </header>
 
-  <main>
+  <main id="viewBiberon">
     <section class="total">
       <strong id="totMl">0 ml</strong>
       <small id="totCount">oggi · 0 biberon</small>
     </section>
     <section id="list" class="list"></section>
+    <p class="ver" id="verLabel"></p>
+  </main>
+
+  <main id="viewGrowth" class="hidden">
+    <section class="total">
+      <strong id="lastG">—</strong>
+      <small id="lastGSub">nessuna misura registrata</small>
+    </section>
+    <section id="glist" class="list"></section>
   </main>
 
   <button id="fabAdd" class="fab" type="button">+ Biberon</button>
@@ -153,7 +167,7 @@
       </div>
       <div class="field">
         <span class="field-label">Quantità (ml)</span>
-        <input id="fMl" type="number" inputmode="numeric" min="1" max="500" step="5" placeholder="Es. 135">
+        <input id="fMl" type="number" inputmode="numeric" min="1" max="500" step="5" placeholder="Es. 120">
       </div>
       <div class="chips" id="quickMl"></div>
       <div class="field">
@@ -168,7 +182,33 @@
         <button class="btn btn-ghost" type="button" data-close>Annulla</button>
         <button id="btnSave" class="btn btn-primary" type="button">💾 Salva</button>
       </div>
-      <button id="btnDelete" class="btn btn-danger btn-wide mt" type="button" style="margin-top:10px; display:none;">🗑️ Elimina</button>
+      <button id="btnDelete" class="btn btn-danger btn-wide" type="button" style="display:none;">🗑️ Elimina</button>
+    </div>
+  </div>
+
+  <div id="modalGrowth" class="modal">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3 id="gFormTitle">📏 Nuova misura</h3>
+        <button class="icon-btn" type="button" data-close>✕</button>
+      </div>
+      <label class="field">
+        <span class="field-label">Peso (kg)</span>
+        <input id="fKg" type="number" inputmode="decimal" min="0" max="30" step="0.01" placeholder="Es. 5.4">
+      </label>
+      <label class="field">
+        <span class="field-label">Altezza (cm)</span>
+        <input id="fCm" type="number" inputmode="decimal" min="0" max="120" step="0.1" placeholder="Es. 58">
+      </label>
+      <label class="field">
+        <span class="field-label">Quando</span>
+        <input id="fGWhen" type="datetime-local">
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-ghost" type="button" data-close>Annulla</button>
+        <button id="btnSaveG" class="btn btn-primary" type="button">💾 Salva</button>
+      </div>
+      <button id="btnDeleteG" class="btn btn-danger btn-wide" type="button" style="display:none;">🗑️ Elimina</button>
     </div>
   </div>
 
@@ -179,22 +219,26 @@
   <script>
     // ===== CONFIGURAZIONE =====
     var FIREBASE_DB_URL = 'https://registro-biberon-default-rtdb.europe-west1.firebasedatabase.app';
-    var FAMILY_NODE = 'nido-8f3k2q';                 // "cartella di famiglia" (deve coincidere con le Regole)
-    var QUICK_ML = [30, 60, 90, 120, 150, 180, 210, 240, 270, 300];     // quantità EFFETTIVE (acqua + polvere): personalizzale qui
+    var FAMILY_NODE = 'nido-8f3k2q';
+    var QUICK_ML = [60, 90, 120, 150, 180, 210, 240, 270, 300];
     var WHO = [
       { id: 'mamma', label: 'Mamma', emoji: '👩' },
       { id: 'papa',  label: 'Papà',  emoji: '👨' }
     ];
+    var APP_VERSION = '2.0.2';
     // ==========================
 
     firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
     var db = firebase.database();
-    var ref = db.ref(FAMILY_NODE + '/biberon');
+    var refBib = db.ref(FAMILY_NODE + '/biberon');
+    var refMis = db.ref(FAMILY_NODE + '/misure');
 
-    var items = {};
-    var editingId = null;
+    var items = {}, measures = {};
+    var editingId = null, editingGId = null;
     var selWho = WHO[0].id;
-    var toastT = null;
+    var view = 'bib';
+    var themeMode = (function () { try { return localStorage.getItem('biberon.theme') || 'auto'; } catch (e) { return 'auto'; } })();
+    var toastT = null, suppressClick = false;
 
     function $(s) { return document.querySelector(s); }
     function pad(n) { return String(n).padStart(2, '0'); }
@@ -203,29 +247,59 @@
       var el = $('#toast'); el.textContent = msg; el.classList.add('show');
       clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2200);
     }
-    function whoMeta(id) {
-      for (var i = 0; i < WHO.length; i++) if (WHO[i].id === id) return WHO[i];
-      return WHO[0];
-    }
+    function whoMeta(id) { for (var i = 0; i < WHO.length; i++) if (WHO[i].id === id) return WHO[i]; return WHO[0]; }
     function dayStart(ts) { var d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
     function toLocalInput(ts) { var d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
+    function fmtDec(n) { return String(n).replace('.', ','); }
+    function parseDec(v) { if (v == null || String(v).trim() === '') return null; var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
+
+    // ===== TEMA =====
+    function applyTheme() {
+      var dark = themeMode === 'dark' || (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      $('#themeBtn').textContent = themeMode === 'light' ? '☀️' : (themeMode === 'dark' ? '🌙' : '🌓');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#141017' : '#fff7f2');
+    }
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      var onMq = function () { if (themeMode === 'auto') applyTheme(); };
+      if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+    }
+    $('#themeBtn').addEventListener('click', function () {
+      themeMode = themeMode === 'auto' ? 'light' : (themeMode === 'light' ? 'dark' : 'auto');
+      try { localStorage.setItem('biberon.theme', themeMode); } catch (e) {}
+      applyTheme();
+      toast(themeMode === 'light' ? 'Tema chiaro ☀️' : (themeMode === 'dark' ? 'Tema scuro 🌙' : 'Tema automatico 🌓'));
+    });
+
+    // ===== VISTE =====
+    function setView(v) {
+      view = v;
+      $('#viewBiberon').classList.toggle('hidden', v !== 'bib');
+      $('#viewGrowth').classList.toggle('hidden', v !== 'growth');
+      $('#viewBtn').textContent = v === 'bib' ? '📏' : '🍼';
+      $('#fabAdd').textContent = v === 'bib' ? '+ Biberon' : '+ Misura';
+      $('#appTitle').textContent = v === 'bib' ? '🍼 Biberon' : '📏 Crescita';
+    }
+    $('#viewBtn').addEventListener('click', function () { setView(view === 'bib' ? 'growth' : 'bib'); });
 
     function renderTop() {
       var t = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
       $('#topDate').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+      $('#verLabel').textContent = 'v' + APP_VERSION;
     }
 
-    function render() {
+    // ===== RENDER BIBERON =====
+    function renderBib() {
       var today = dayStart(Date.now());
-      var list = Object.keys(items).map(function (k) {
-        var o = items[k]; o.id = k; return o;
-      }).filter(function (o) { return o && o.when; })
+      var list = Object.keys(items).map(function (k) { var o = items[k]; o.id = k; return o; })
+        .filter(function (o) { return o && o.when; })
         .sort(function (a, b) { return b.when - a.when; });
-
       var todayList = list.filter(function (o) { return o.when >= today; });
       var tot = todayList.reduce(function (s, o) { return s + (Number(o.ml) || 0); }, 0);
       $('#totMl').textContent = tot + ' ml';
-      $('#totCount').textContent = 'oggi · ' + todayList.length + (todayList.length === 1 ? ' biberon' : ' biberon');
+      $('#totCount').textContent = 'oggi · ' + todayList.length + ' biberon';
 
       var box = $('#list');
       if (!todayList.length) {
@@ -233,30 +307,61 @@
         return;
       }
       box.innerHTML = todayList.map(function (o) {
-        var w = whoMeta(o.who);
-        var d = new Date(o.when);
+        var w = whoMeta(o.who); var d = new Date(o.when);
         return '<div class="row-wrap">' +
-          '<div class="row-swipe-bg"><span class="ico">🗑️</span>Elimina</div>' +
-          '<div class="row" data-id="' + esc(o.id) + '">' +
+          '<div class="sw-bg sw-left"><span class="ico">🗑️</span>Elimina</div>' +
+          '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
+          '<div class="row" data-id="' + esc(o.id) + '" data-kind="bib">' +
             '<span class="who">' + w.emoji + '</span>' +
             '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
             '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span></span>' +
-          '</div>' +
-        '</div>';
+          '</div></div>';
       }).join('');
     }
 
-    // Sync in tempo reale
-    ref.on('value', function (snap) {
-      items = snap.val() || {};
-      render();
-    });
+    // ===== RENDER CRESCITA =====
+    function renderGrowth() {
+      var list = Object.keys(measures).map(function (k) { var o = measures[k]; o.id = k; return o; })
+        .filter(function (o) { return o && o.when; })
+        .sort(function (a, b) { return b.when - a.when; });
 
-    // Pallino connessione
-    db.ref('.info/connected').on('value', function (snap) {
-      $('#connDot').classList.toggle('on', snap.val() === true);
-    });
+      if (!list.length) {
+        $('#lastG').textContent = '—';
+        $('#lastGSub').textContent = 'nessuna misura registrata';
+        $('#glist').innerHTML = '<div class="empty">📏 Nessuna misura.<br>Tocca "+ Misura" per iniziare.</div>';
+        return;
+      }
+      var last = list[0];
+      var parts = [];
+      if (last.kg != null) parts.push(fmtDec(last.kg) + ' kg');
+      if (last.cm != null) parts.push(fmtDec(last.cm) + ' cm');
+      $('#lastG').textContent = parts.join(' · ') || '—';
+      var ld = new Date(last.when);
+      $('#lastGSub').textContent = 'ultima misura: ' + ld.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
 
+      $('#glist').innerHTML = list.map(function (o) {
+        var d = new Date(o.when);
+        var p = [];
+        if (o.kg != null) p.push(fmtDec(o.kg) + ' kg');
+        if (o.cm != null) p.push(fmtDec(o.cm) + ' cm');
+        return '<div class="row-wrap">' +
+          '<div class="sw-bg sw-left"><span class="ico">🗑️</span>Elimina</div>' +
+          '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
+          '<div class="row" data-id="' + esc(o.id) + '" data-kind="mis">' +
+            '<span class="who">📏</span>' +
+            '<span class="info"><span class="ml">' + esc(p.join(' · ')) + '</span><br>' +
+            '<span class="time">' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function renderAll() { renderBib(); renderGrowth(); }
+
+    refBib.on('value', function (snap) { items = snap.val() || {}; renderBib(); });
+    refMis.on('value', function (snap) { measures = snap.val() || {}; renderGrowth(); });
+    db.ref('.info/connected').on('value', function (snap) { $('#connDot').classList.toggle('on', snap.val() === true); });
+
+    // ===== FORM BIBERON =====
     function buildQuick() {
       $('#quickMl').innerHTML = QUICK_ML.map(function (ml) {
         return '<button class="chip-button" type="button" data-ml="' + ml + '">' + ml + ' ml</button>';
@@ -267,7 +372,6 @@
         return '<button class="who-btn' + (w.id === selWho ? ' sel' : '') + '" type="button" data-who="' + w.id + '">' + w.emoji + ' ' + w.label + '</button>';
       }).join('');
     }
-
     function openForm(id) {
       editingId = id || null;
       $('#formTitle').textContent = id ? '✏️ Modifica biberon' : '🍼 Nuovo biberon';
@@ -278,8 +382,7 @@
         selWho = o.who || WHO[0].id;
         $('#fWhen').value = toLocalInput(o.when);
       } else {
-        $('#fMl').value = '';
-        selWho = WHO[0].id;
+        $('#fMl').value = ''; selWho = WHO[0].id;
         $('#fWhen').value = toLocalInput(Date.now());
       }
       buildWho();
@@ -287,7 +390,28 @@
     }
     function closeForm() { $('#modalForm').classList.remove('open'); editingId = null; }
 
-    $('#fabAdd').addEventListener('click', function () { openForm(null); });
+    // ===== FORM MISURA =====
+    function openGForm(id) {
+      editingGId = id || null;
+      $('#gFormTitle').textContent = id ? '✏️ Modifica misura' : '📏 Nuova misura';
+      $('#btnDeleteG').style.display = id ? '' : 'none';
+      if (id && measures[id]) {
+        var o = measures[id];
+        $('#fKg').value = o.kg != null ? fmtDec(o.kg) : '';
+        $('#fCm').value = o.cm != null ? fmtDec(o.cm) : '';
+        $('#fGWhen').value = toLocalInput(o.when);
+      } else {
+        $('#fKg').value = ''; $('#fCm').value = '';
+        $('#fGWhen').value = toLocalInput(Date.now());
+      }
+      $('#modalGrowth').classList.add('open');
+    }
+    function closeGForm() { $('#modalGrowth').classList.remove('open'); editingGId = null; }
+
+    // ===== EVENTI UI =====
+    $('#fabAdd').addEventListener('click', function () {
+      if (view === 'bib') openForm(null); else openGForm(null);
+    });
     $('#quickMl').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ml]'); if (!b) return;
       $('#fMl').value = b.getAttribute('data-ml');
@@ -297,11 +421,19 @@
       selWho = b.getAttribute('data-who'); buildWho();
     });
     $('#list').addEventListener('click', function (e) {
+      if (suppressClick) return;
       var row = e.target.closest('[data-id]'); if (!row) return;
       openForm(row.getAttribute('data-id'));
     });
-    $$close = document.querySelectorAll('[data-close]');
-    for (var i = 0; i < $$close.length; i++) $$close[i].addEventListener('click', closeForm);
+    $('#glist').addEventListener('click', function (e) {
+      if (suppressClick) return;
+      var row = e.target.closest('[data-id]'); if (!row) return;
+      openGForm(row.getAttribute('data-id'));
+    });
+    var closers = document.querySelectorAll('[data-close]');
+    for (var i = 0; i < closers.length; i++) {
+      closers[i].addEventListener('click', function () { closeForm(); closeGForm(); });
+    }
 
     $('#btnSave').addEventListener('click', function () {
       var ml = parseInt($('#fMl').value, 10);
@@ -309,76 +441,94 @@
       var when = new Date($('#fWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
       var data = { ml: ml, who: selWho, when: when };
-      if (editingId) ref.child(editingId).update(data);
-      else ref.push(data);
+      if (editingId) refBib.child(editingId).update(data); else refBib.push(data);
       closeForm();
-      toast(editingId ? 'Aggiornato ✏️' : 'Salvato 🍼');
+      toast('Salvato 🍼');
     });
-
     $('#btnDelete').addEventListener('click', function () {
       if (!editingId) return;
-      if (confirm('Eliminare questo biberon?')) {
-        ref.child(editingId).remove();
-        closeForm();
-        toast('Eliminato 🗑️');
-      }
+      if (confirm('Eliminare questo biberon?')) { refBib.child(editingId).remove(); closeForm(); toast('Eliminato 🗑️'); }
     });
 
-    // ===== SWIPE TO DELETE =====
-    (function () {
-      var SWIPE_THRESHOLD = 90; // px necessari per confermare eliminazione
-      var row = null, startX = 0, currentX = 0, swiping = false;
+    $('#btnSaveG').addEventListener('click', function () {
+      var kg = parseDec($('#fKg').value);
+      var cm = parseDec($('#fCm').value);
+      if (kg == null && cm == null) { toast('Inserisci peso o altezza'); return; }
+      var when = new Date($('#fGWhen').value).getTime();
+      if (isNaN(when)) when = Date.now();
+      var data = { kg: kg, cm: cm, when: when };
+      if (editingGId) refMis.child(editingGId).update(data); else refMis.push(data);
+      closeGForm();
+      toast('Misura salvata 📏');
+    });
+    $('#btnDeleteG').addEventListener('click', function () {
+      if (!editingGId) return;
+      if (confirm('Eliminare questa misura?')) { refMis.child(editingGId).remove(); closeGForm(); toast('Eliminato 🗑️'); }
+    });
 
-      $('#list').addEventListener('touchstart', function (e) {
-        var target = e.target.closest('.row');
-        if (!target) return;
-        row = target;
-        startX = e.touches[0].clientX;
-        currentX = startX;
-        swiping = false;
+    // ===== SWIPE BIDIREZIONALE =====
+    (function () {
+      var TH = 90;
+      var row = null, wrap = null, startX = 0, curX = 0;
+
+      document.addEventListener('touchstart', function (e) {
+        var t = e.target.closest('.row');
+        if (!t || !t.getAttribute('data-id')) return;
+        row = t; wrap = t.parentElement;
+        startX = e.touches[0].clientX; curX = startX;
         row.classList.add('swiping');
       }, { passive: true });
 
-      $('#list').addEventListener('touchmove', function (e) {
+      document.addEventListener('touchmove', function (e) {
         if (!row) return;
-        currentX = e.touches[0].clientX;
-        var dx = currentX - startX;
-        if (dx < 0) dx = 0; // swipe solo verso destra
-        if (dx > 5) swiping = true;
-        row.style.transform = 'translateX(' + Math.min(dx, 220) + 'px)';
-        if (swiping) e.preventDefault();
+        curX = e.touches[0].clientX;
+        var dx = curX - startX;
+        var bgL = wrap.querySelector('.sw-left'), bgR = wrap.querySelector('.sw-right');
+        if (dx > 0) {
+          row.style.transform = 'translateX(' + Math.min(dx, 220) + 'px)';
+          bgL.style.opacity = Math.min(dx / TH, 1); bgR.style.opacity = 0;
+        } else {
+          row.style.transform = 'translateX(' + Math.max(dx, -220) + 'px)';
+          bgR.style.opacity = Math.min(-dx / TH, 1); bgL.style.opacity = 0;
+        }
+        if (Math.abs(dx) > 8) e.preventDefault();
       }, { passive: false });
 
-      $('#list').addEventListener('touchend', function (e) {
+      document.addEventListener('touchend', function () {
         if (!row) return;
-        var dx = currentX - startX;
-        var id = row.getAttribute('data-id');
-        var theRow = row;
+        var dx = curX - startX;
+        var id = row.getAttribute('data-id'), kind = row.getAttribute('data-kind');
+        var theRow = row, theWrap = wrap;
         row.classList.remove('swiping');
+        suppressClick = Math.abs(dx) > 10;
+        setTimeout(function () { suppressClick = false; }, 350);
 
-        if (dx >= SWIPE_THRESHOLD) {
-          // Animazione di uscita + eliminazione
-          theRow.style.transform = 'translateX(120%)';
+        if (Math.abs(dx) >= TH) {
           theRow.style.transition = 'transform .25s ease';
+          theRow.style.transform = dx > 0 ? 'translateX(120%)' : 'translateX(-120%)';
           setTimeout(function () {
-            if (confirm('Eliminare questo biberon?')) {
-              ref.child(id).remove();
+            if (confirm('Eliminare questo elemento?')) {
+              if (kind === 'mis') refMis.child(id).remove(); else refBib.child(id).remove();
               toast('Eliminato 🗑️');
             }
-            theRow.style.transform = '';
-            theRow.style.transition = '';
+            theRow.style.transform = ''; theRow.style.transition = '';
+            var bL = theWrap.querySelector('.sw-left'), bR = theWrap.querySelector('.sw-right');
+            if (bL) bL.style.opacity = 0; if (bR) bR.style.opacity = 0;
           }, 220);
         } else {
           theRow.style.transform = '';
+          var bL2 = theWrap.querySelector('.sw-left'), bR2 = theWrap.querySelector('.sw-right');
+          if (bL2) bL2.style.opacity = 0; if (bR2) bR2.style.opacity = 0;
         }
-        row = null;
-        swiping = false;
+        row = null; wrap = null;
       });
     })();
+
     renderTop();
     buildQuick();
     buildWho();
-    render();
+    applyTheme();
+    setView('bib');
     setInterval(renderTop, 60000);
   </script>
 </body>
