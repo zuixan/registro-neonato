@@ -225,7 +225,7 @@
       { id: 'mamma', label: 'Mamma', emoji: '👩' },
       { id: 'papa',  label: 'Papà',  emoji: '👨' }
     ];
-    var APP_VERSION = '2.0.2';
+    var APP_VERSION = '__APP_VERSION__';
     // ==========================
 
     firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
@@ -287,7 +287,7 @@
     function renderTop() {
       var t = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
       $('#topDate').textContent = t.charAt(0).toUpperCase() + t.slice(1);
-      $('#verLabel').textContent = 'v' + APP_VERSION;
+      $('#verLabel').textContent = 'v' + (APP_VERSION.indexOf('__') === 0 ? 'dev' : APP_VERSION);
     }
 
     // ===== RENDER BIBERON =====
