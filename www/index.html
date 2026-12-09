@@ -5,1763 +5,316 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#fff7f2">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Registro Neonato</title>
-
+  <title>Biberon</title>
   <style>
     :root {
-      color-scheme: light;
-      --bg: #fff7f2;
-      --bg-soft: #fff0f4;
-      --card: #ffffff;
-      --text: #3b2b35;
-      --muted: #8d7886;
-      --line: rgba(59, 43, 53, .10);
-      --shadow: 0 12px 30px rgba(101, 61, 80, .10);
-      --accent: #ff7fa5;
-      --accent-soft: #ffe8ef;
-      --blue: #d9efff;
-      --brown: #f4e3cf;
-      --pink: #ffe4ec;
-      --green: #ddf6e8;
-      --violet: #e6ddff;
-      --danger: #d94a5f;
+      --bg: #fff7f2; --card: #ffffff; --text: #3b2b35; --muted: #8d7886;
+      --line: rgba(59,43,53,.10); --accent: #ff7fa5; --accent-soft: #ffe8ef;
+      --shadow: 0 10px 26px rgba(101,61,80,.10);
     }
-
     html[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #141017;
-      --bg-soft: #1b1620;
-      --card: #221c29;
-      --text: #f9f2f6;
-      --muted: #b6a4b1;
-      --line: rgba(255, 255, 255, .10);
-      --shadow: 0 14px 34px rgba(0, 0, 0, .35);
-      --accent: #ff87ab;
-      --accent-soft: #3a2430;
-      --blue: #203446;
-      --brown: #3a2e22;
-      --pink: #402431;
-      --green: #1f3a30;
-      --violet: #2e2547;
-      --danger: #ff7d8f;
+      --bg: #141017; --card: #221c29; --text: #f9f2f6; --muted: #b6a4b1;
+      --line: rgba(255,255,255,.10); --accent: #ff87ab; --accent-soft: #3a2430;
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
     }
-
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
-
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
-      background:
-        radial-gradient(circle at top left, var(--bg-soft), transparent 28%),
-        radial-gradient(circle at top right, var(--accent-soft), transparent 22%),
-        var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-      touch-action: manipulation;
-      min-height: 100dvh;
+      background: var(--bg); color: var(--text); min-height: 100dvh;
+      -webkit-font-smoothing: antialiased; touch-action: manipulation;
     }
-
-    button, input, textarea { font: inherit; color: inherit; }
-    button { -webkit-tap-highlight-color: transparent; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    body.modal-open { overflow: hidden; }
-    .hidden { display: none !important; }
+    button, input { font: inherit; color: inherit; }
+    button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
     .muted { color: var(--muted); }
-    .hint { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 6px; }
-    .mt { margin-top: 10px; }
 
     .topbar {
       position: sticky; top: 0; z-index: 20;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      display: flex; align-items: center; justify-content: space-between;
       padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      border-bottom: 1px solid var(--line);
+      background: var(--bg); border-bottom: 1px solid var(--line);
     }
-    .topbar h1 { margin: 0; font-size: 20px; line-height: 1.1; letter-spacing: -.03em; }
-    .topbar p { margin: 3px 0 0; color: var(--muted); font-size: 12px; font-weight: 600; }
-    .topbar-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+    .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.03em; }
+    .topbar p { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #d94a5f; flex: 0 0 auto; }
+    .dot.on { background: #3ecf8e; }
 
-    .icon-btn {
-      width: 40px; height: 40px; border-radius: 13px;
-      border: 1px solid var(--line); background: var(--card);
-      display: grid; place-items: center; font-size: 17px;
-      cursor: pointer; box-shadow: var(--shadow); flex: 0 0 auto;
-    }
+    main { max-width: 620px; margin: 0 auto; padding: 14px 16px 110px; display: grid; gap: 12px; }
 
-    main {
-      max-width: 680px; margin: 0 auto;
-      padding: 14px 16px calc(26px + env(safe-area-inset-bottom));
-      display: grid; gap: 14px;
-    }
-
-    .warning {
-      padding: 13px 14px; border-radius: 18px;
-      background: rgba(255, 180, 80, .16);
-      border: 1px solid rgba(255, 160, 60, .28);
-      font-size: 14px; line-height: 1.45;
-    }
-
-    .panel, .stat, .action, .timer { border: 1px solid var(--line); box-shadow: var(--shadow); }
-
-    #timersBox { display: grid; gap: 10px; }
-
-    .timer {
-      border-radius: 24px; padding: 14px 16px;
+    .total {
+      border: 1px solid var(--line); border-radius: 22px; padding: 16px;
       background: linear-gradient(135deg, var(--accent-soft), var(--card));
+      box-shadow: var(--shadow); text-align: center;
     }
-    .timer-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .timer strong { display: block; font-size: 17px; letter-spacing: -.03em; }
-    .timer .muted { font-size: 12px; }
-    .timer-time { font-size: 30px; font-weight: 900; letter-spacing: -.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .timer.paused .timer-time { opacity: .55; }
-    .timer .btn { min-height: 48px; padding: 12px 14px; font-size: 15px; border-radius: 16px; }
-    .timer .btn-row { margin-top: 10px; }
-    .timer .btn-row.tight { margin-top: 8px; }
+    .total strong { display: block; font-size: 34px; letter-spacing: -.05em; }
+    .total small { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
 
-    .actions-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-    .action {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 8px; min-height: 92px; padding: 14px 10px; border-radius: 24px;
-      background: var(--card); cursor: pointer; text-align: center; transition: transform .12s ease;
+    .list { display: grid; gap: 8px; }
+    .row {
+      display: flex; align-items: center; gap: 12px; padding: 13px 14px;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+      box-shadow: var(--shadow); cursor: pointer;
     }
-    .action:active { transform: scale(.975); }
-    .action .big {
-      width: 48px; height: 48px; border-radius: 16px;
-      display: grid; place-items: center; font-size: 26px;
-      background: var(--bg-soft); flex: 0 0 auto;
-    }
-    .action.blue .big { background: var(--blue); }
-    .action.brown .big { background: var(--brown); }
-    .action.pink .big { background: var(--pink); }
-    .action.violet .big { background: var(--violet); }
-    .action.green .big { background: var(--green); }
-    .action .label { display: block; font-size: 16px; font-weight: 900; line-height: 1.15; letter-spacing: -.02em; min-width: 0; }
+    .row .who { font-size: 22px; flex: 0 0 auto; }
+    .row .info { flex: 1; min-width: 0; }
+    .row .ml { font-size: 17px; font-weight: 900; }
+    .row .time { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 20px; font-weight: 700; }
 
-    .measure-row { display: grid; gap: 10px; }
-    .measure-row .action {
-      flex-direction: row; justify-content: flex-start;
-      min-height: 68px; padding: 12px 16px; gap: 14px;
-    }
-    .measure-row .action .label { text-align: left; font-size: 15px; }
-
-    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .stat {
-      background: var(--card); border-radius: 22px; padding: 14px;
-      width: 100%; text-align: left; cursor: pointer; transition: transform .12s ease;
-    }
-    .stat:active { transform: scale(.98); }
-    .stat .emoji { font-size: 19px; line-height: 1; }
-    .stat strong { display: block; font-size: 24px; line-height: 1.1; margin: 7px 0 3px; letter-spacing: -.04em; word-break: break-word; }
-    .stat small { display: block; color: var(--muted); font-size: 12px; font-weight: 800; }
-
-    .panel { border-radius: 26px; padding: 16px; background: var(--card); }
-    .panel.compact { padding: 12px 14px; border-radius: 18px; }
-    #lastFeedLine { font-size: 13px; font-weight: 700; }
-    .measure-line { margin-top: 4px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-
-    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .panel-head h2 { margin: 0; font-size: 18px; letter-spacing: -.03em; }
-    .panel-head-right { display: flex; align-items: center; gap: 8px; }
-    .panel-head .icon-btn { width: 38px; height: 38px; font-size: 16px; }
-    .panel-head .muted { font-size: 12px; font-weight: 700; }
-
-    .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-    .filter-row .chips { flex: 1 1 auto; padding-bottom: 0; }
-    .filter-row input[type="date"] {
-      width: 148px; flex: 0 0 auto; padding: 9px 10px; font-size: 13px; border-radius: 12px;
+    .fab {
+      position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); z-index: 30;
+      border: 0; border-radius: 999px; padding: 16px 30px;
+      background: var(--accent); color: #fff; font-weight: 900; font-size: 17px;
+      box-shadow: 0 12px 30px rgba(255,127,165,.35);
     }
 
-    .day { margin: 16px 0 8px; font-size: 12px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
-    .day:first-child { margin-top: 0; }
-
-    .event {
-      display: flex; align-items: flex-start; gap: 12px; padding: 12px;
-      border-radius: 20px; background: var(--bg); border: 1px solid var(--line); margin-bottom: 8px;
-      cursor: pointer;
-    }
-    .event-emoji {
-      width: 40px; height: 40px; border-radius: 15px;
-      display: grid; place-items: center; font-size: 21px;
-      background: var(--card); border: 1px solid var(--line); flex: 0 0 auto;
-    }
-    .event-body { min-width: 0; flex: 1; }
-    .event-title { font-size: 15px; font-weight: 900; letter-spacing: -.02em; }
-    .event-sub { margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
-    .delete { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; padding: 9px; border-radius: 12px; cursor: pointer; flex: 0 0 auto; }
-
-    .empty {
-      padding: 30px 18px; text-align: center; color: var(--muted);
-      border: 1px dashed var(--line); border-radius: 22px; background: var(--bg);
-      line-height: 1.55; font-weight: 700;
-    }
-
-    .modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: flex-end; justify-content: center; background: rgba(25, 12, 20, .48); }
+    .modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: flex-end; justify-content: center; background: rgba(25,12,20,.48); }
     .modal.open { display: flex; }
     .sheet {
-      width: min(620px, 100%); max-height: 92vh; max-height: 92dvh; overflow: auto;
+      width: min(560px,100%); max-height: 92dvh; overflow: auto;
       background: var(--card); border: 1px solid var(--line); border-bottom: 0;
-      border-radius: 28px 28px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
-      animation: sheetUp .22s ease;
+      border-radius: 26px 26px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
     }
-    @keyframes sheetUp { from { opacity: .6; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-    @media (min-width: 720px) {
-      .modal { align-items: center; padding: 18px; }
-      .sheet { border-radius: 28px; border-bottom: 1px solid var(--line); }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .sheet-head h3 { margin: 0; font-size: 20px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; font-size: 16px; }
+
+    .field { display: block; margin: 14px 0; }
+    .field-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 900; color: var(--muted); }
+    input[type="number"], input[type="datetime-local"] {
+      width: 100%; border: 1px solid var(--line); background: var(--bg);
+      border-radius: 14px; padding: 12px 14px; font-size: 16px;
     }
-
-    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-    .sheet-head h3 { margin: 0; font-size: 21px; letter-spacing: -.04em; }
-
-    .field { display: block; margin: 15px 0; }
-    .field-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 900; color: var(--muted); }
-    input, textarea { width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 16px; padding: 13px 14px; font-size: 16px; }
-    textarea { min-height: 76px; resize: vertical; }
-
-    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
-    .chip { position: relative; flex: 0 0 auto; }
-    .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
-    .chip span, .chip-button {
-      display: inline-flex; align-items: center; gap: 6px; padding: 11px 14px;
-      border-radius: 999px; border: 1px solid var(--line); background: var(--bg);
-      font-weight: 800; white-space: nowrap; cursor: pointer; user-select: none;
+    .chip-button {
+      flex: 0 0 auto; padding: 10px 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--bg); font-weight: 800; white-space: nowrap;
     }
-    .chip-button { flex: 0 0 auto; }
-    .chip-button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .chip input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 10px 22px rgba(255, 127, 165, .22); }
+    .who-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .who-btn {
+      padding: 13px; border-radius: 16px; border: 1px solid var(--line);
+      background: var(--bg); font-weight: 900; font-size: 15px;
+    }
+    .who-btn.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
-    .btn { border: 0; border-radius: 18px; min-height: 52px; padding: 14px 16px; font-weight: 900; cursor: pointer; letter-spacing: -.02em; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .btn { border: 0; border-radius: 16px; min-height: 50px; padding: 13px; font-weight: 900; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-ghost { background: var(--bg); border: 1px solid var(--line); color: var(--text); }
-    .btn-danger { background: rgba(255, 90, 110, .12); color: var(--danger); border: 1px solid rgba(255, 90, 110, .18); }
-    .btn-wide { width: 100%; display: flex; align-items: center; justify-content: center; text-align: center; }
-
-    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
-    .set-row:last-of-type { border-bottom: 0; }
-    .set-row > label:first-child { font-weight: 800; font-size: 14px; line-height: 1.3; }
-    .set-row input[type=number] { width: 90px; flex: 0 0 auto; }
-    .set-row input[type=text] { width: 140px; flex: 0 0 auto; }
-    .switch { position: relative; width: 52px; height: 30px; flex: 0 0 auto; }
-    .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; }
-    .switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: .2s; cursor: pointer; }
-    .switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-    .switch input:checked + span { background: var(--accent); }
-    .switch input:checked + span::after { transform: translateX(22px); }
+    .btn-ghost { background: var(--bg); border: 1px solid var(--line); }
+    .btn-danger { background: rgba(255,90,110,.12); color: #d94a5f; border: 1px solid rgba(255,90,110,.2); }
+    .btn-wide { width: 100%; }
 
     .toast {
-      position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom));
-      transform: translateX(-50%) translateY(18px); z-index: 200;
-      max-width: calc(100vw - 36px); padding: 12px 18px; border-radius: 999px;
-      background: var(--text); color: var(--bg); font-weight: 900; box-shadow: var(--shadow);
-      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; text-align: center;
+      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translateX(-50%); z-index: 200; padding: 11px 18px; border-radius: 999px;
+      background: var(--text); color: var(--bg); font-weight: 900; opacity: 0;
+      pointer-events: none; transition: opacity .2s; text-align: center;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.show { opacity: 1; }
   </style>
 </head>
-
 <body>
   <header class="topbar">
     <div>
-      <h1 id="appTitle">🍼 Registro Neonato</h1>
-      <p id="topDate">Caricamento…</p>
+      <h1>🍼 Biberon</h1>
+      <p id="topDate">…</p>
     </div>
-    <div class="topbar-btns">
-      <button id="btnSettings" class="icon-btn" type="button" aria-label="Impostazioni">⚙️</button>
-      <button id="themeBtn" class="icon-btn" type="button" aria-label="Cambia tema">🌙</button>
-    </div>
+    <div id="connDot" class="dot" title="Connessione al server"></div>
   </header>
 
   <main>
-    <section id="storageWarning" class="warning hidden">
-      ⚠️ <strong>Modalità test:</strong> il browser non può salvare i dati in modo permanente da questo percorso. Nell'APK funziona tutto in locale.
+    <section class="total">
+      <strong id="totMl">0 ml</strong>
+      <small id="totCount">oggi · 0 biberon</small>
     </section>
-
-    <div id="timersBox"></div>
-
-    <section class="actions-main">
-      <button id="btnFeed" class="action pink" type="button">
-        <span class="big">🤱</span><span class="label">Poppata</span>
-      </button>
-      <button id="btnPee" class="action blue" type="button">
-        <span class="big">💧</span><span class="label">Pipì</span>
-      </button>
-      <button id="btnPoop" class="action brown" type="button">
-        <span class="big">💩</span><span class="label">Cacca</span>
-      </button>
-      <button id="btnSonno" class="action violet" type="button">
-        <span class="big">😴</span><span class="label">Sonno</span>
-      </button>
-    </section>
-
-    <section class="stats">
-      <button class="stat" type="button" data-list="pipi"><span class="emoji">💧</span><strong id="statPee">0</strong><small>Pipì</small></button>
-      <button class="stat" type="button" data-list="cacca"><span class="emoji">💩</span><strong id="statPoop">0</strong><small>Cacca</small></button>
-      <button class="stat" type="button" data-list="poppata"><span class="emoji">🤱</span><strong id="statFeed">0</strong><small>Poppate</small></button>
-      <button class="stat" type="button" data-list="poppata"><span class="emoji">⏱️</span><strong id="statFeedTime">0 min</strong><small>Latte</small></button>
-      <button class="stat" type="button" data-list="sonno"><span class="emoji">😴</span><strong id="statNap">0</strong><small>Nanne</small></button>
-      <button class="stat" type="button" data-list="sonno"><span class="emoji">🌙</span><strong id="statSleep">0 min</strong><small>Sonno</small></button>    </section>
-
-    <section class="measure-row">
-      <button id="btnMisura" class="action green" type="button">
-        <span class="big">📏</span><span class="label">Misura · peso e altezza</span>
-      </button>
-    </section>
-
-    <section class="panel compact">
-      <div id="lastFeedLine" class="muted">Ultima poppata: —</div>
-      <div id="lastMeasureLine" class="muted measure-line" role="button" tabindex="0">Ultima misura: —</div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2 id="eventsTitle">Ultimi eventi</h2>
-        <div class="panel-head-right">
-          <span id="eventCount" class="muted"></span>
-          <button id="btnExportAction" class="icon-btn" type="button" aria-label="Esporta dati">📤</button>
-        </div>
-      </div>
-      <div class="filter-row">
-        <div class="chips" id="filterChips">
-          <button class="chip-button" type="button" data-filter="all">Tutti</button>
-          <button class="chip-button active" type="button" data-filter="today">Oggi</button>
-          <button class="chip-button" type="button" data-filter="yesterday">Ieri</button>
-        </div>
-        <input id="filterDate" type="date" aria-label="Filtra per giorno">
-      </div>
-      <div id="events"></div>
-    </section>
+    <section id="list" class="list"></section>
   </main>
 
-  <div id="modalPee" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titlePee">
-      <div class="sheet-head"><h3 id="titlePee">💧 Pipì</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <form id="formPee">
-        <label class="field"><span class="field-label">Quando</span><input id="peeWhen" type="datetime-local" required></label>
-        <label class="field"><span class="field-label">Note</span><textarea id="peeNote" maxlength="300" placeholder="Facoltativo"></textarea></label>
-        <div class="btn-row"><button class="btn btn-ghost" type="button" data-close>Annulla</button><button class="btn btn-primary" type="submit">Salva</button></div>
-      </form>
-    </div>
-  </div>
+  <button id="fabAdd" class="fab" type="button">+ Biberon</button>
 
-  <div id="modalPoop" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titlePoop">
-      <div class="sheet-head"><h3 id="titlePoop">💩 Cacca</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <form id="formPoop">
-        <label class="field"><span class="field-label">Quando</span><input id="poopWhen" type="datetime-local" required></label>
-        <div class="field">
-          <span class="field-label">Colore</span>
-          <div class="chips">
-            <label class="chip"><input type="radio" name="poopColor" value="giallo" required><span>🟡 Giallo/senape</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="gialloverde"><span>🌿 Giallo-verde</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="verde"><span>🟢 Verde</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="marrone"><span>🟤 Marrone</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="scura"><span>⚫ Scura/nera</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="rossa"><span>🔴 Tracce rosse</span></label>
-            <label class="chip"><input type="radio" name="poopColor" value="altro"><span>❓ Altro</span></label>
-          </div>
-          <span class="hint">Questa app registra dati, non fornisce diagnosi o consigli medici.</span>
-        </div>
-        <label class="field"><span class="field-label">Note</span><textarea id="poopNote" maxlength="300" placeholder="Facoltativo"></textarea></label>
-        <div class="btn-row"><button class="btn btn-ghost" type="button" data-close>Annulla</button><button class="btn btn-primary" type="submit">Salva</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="modalFeed" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titleFeed">
-      <div class="sheet-head"><h3 id="titleFeed">🤱 Poppata</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <form id="formFeed">
-        <div class="field">
-          <span class="field-label">Seno</span>
-          <div class="chips">
-            <label class="chip"><input type="radio" name="side" value="dx"><span>👉 Destro</span></label>
-            <label class="chip"><input type="radio" name="side" value="sx"><span>👈 Sinistro</span></label>
-            <label class="chip"><input type="radio" name="side" value="both"><span>💞 Entrambi</span></label>
-          </div>
-        </div>
-        <label class="field"><span class="field-label">Quando</span><input id="feedWhen" type="datetime-local" required></label>
-        <label class="field"><span class="field-label">Durata in minuti</span><input id="feedDuration" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="Es. 15"></label>
-        <div class="chips">
-          <button class="chip-button" type="button" data-minutes="5">5 min</button>
-          <button class="chip-button" type="button" data-minutes="10">10 min</button>
-          <button class="chip-button" type="button" data-minutes="15">15 min</button>
-          <button class="chip-button" type="button" data-minutes="20">20 min</button>
-          <button class="chip-button" type="button" data-minutes="30">30 min</button>
-          <button class="chip-button" type="button" data-minutes="45">45 min</button>
-        </div>
-        <label class="field"><span class="field-label">Note</span><textarea id="feedNote" maxlength="300" placeholder="Facoltativo"></textarea></label>
-        <div class="btn-row"><button id="btnStartTimer" class="btn btn-ghost" type="button">⏱️ Avvia timer</button><button class="btn btn-primary" type="submit">💾 Salva</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="modalSonno" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titleSonno">
-      <div class="sheet-head"><h3 id="titleSonno">😴 Sonno</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <form id="formSonno">
-        <label class="field"><span class="field-label">Quando si è addormentato</span><input id="sonnoWhen" type="datetime-local" required></label>
-        <label class="field"><span class="field-label">Durata in minuti</span><input id="sonnoDuration" type="number" inputmode="numeric" min="1" max="1440" step="1" placeholder="Es. 90"></label>
-        <div class="chips">
-          <button class="chip-button" type="button" data-minutes="30">30 min</button>
-          <button class="chip-button" type="button" data-minutes="60">1 h</button>
-          <button class="chip-button" type="button" data-minutes="90">1 h 30</button>
-          <button class="chip-button" type="button" data-minutes="120">2 h</button>
-          <button class="chip-button" type="button" data-minutes="180">3 h</button>
-        </div>
-        <label class="field"><span class="field-label">Note</span><textarea id="sonnoNote" maxlength="300" placeholder="Facoltativo"></textarea></label>
-        <div class="btn-row"><button id="btnStartSonnoTimer" class="btn btn-ghost" type="button">⏱️ Avvia timer</button><button class="btn btn-primary" type="submit">💾 Salva</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="modalMisura" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titleMisura">
-      <div class="sheet-head"><h3 id="titleMisura">📏 Misura</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <form id="formMisura">
-        <label class="field"><span class="field-label">Quando</span><input id="misuraWhen" type="datetime-local" required></label>
-        <label class="field"><span class="field-label">Peso (kg)</span><input id="misuraWeight" type="text" inputmode="decimal" placeholder="Es. 5,4"></label>
-        <label class="field"><span class="field-label">Altezza (cm)</span><input id="misuraHeight" type="text" inputmode="decimal" placeholder="Es. 58"></label>
-        <label class="field"><span class="field-label">Note</span><textarea id="misuraNote" maxlength="300" placeholder="Facoltativo"></textarea></label>
-        <div class="btn-row"><button class="btn btn-ghost" type="button" data-close>Annulla</button><button class="btn btn-primary" type="submit">Salva</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="modalExport" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titleExport">
-      <div class="sheet-head"><h3 id="titleExport">📤 Esporta dati</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <p class="muted">Il CSV va bene per Excel o Google Sheets. Il JSON è un backup completo e può essere reimportato.</p>
-      <div class="btn-row"><button id="btnCsv" class="btn btn-primary" type="button">📊 CSV</button><button id="btnJson" class="btn btn-ghost" type="button">💾 JSON</button></div>
-      <button id="btnSync" class="btn btn-primary btn-wide mt" type="button">☁️ Salva file sync</button>
-      <label class="btn btn-ghost btn-wide mt">📥 Importa JSON<input id="importFile" type="file" accept="application/json,.json" hidden></label>
-      <button class="btn btn-ghost btn-wide mt" type="button" data-close>Chiudi</button>
-    </div>
-  </div>
-
-  <div id="modalList" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="listTitle">
-      <div class="sheet-head"><h3 id="listTitle">Elenco</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <div id="listEvents"></div>
-    </div>
-  </div>
-
-  <div id="modalSettings" class="modal">
-    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="titleSettings">
-      <div class="sheet-head"><h3 id="titleSettings">⚙️ Impostazioni</h3><button class="icon-btn" type="button" data-close aria-label="Chiudi">✕</button></div>
-      <div class="set-row">
-        <label for="setName">👶 Nome del bebè<br><span class="muted">Compare nel titolo dell'app</span></label>
-        <input id="setName" type="text" maxlength="20" placeholder="Es. Lea">
+  <div id="modalForm" class="modal">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3 id="formTitle">🍼 Nuovo biberon</h3>
+        <button class="icon-btn" type="button" data-close>✕</button>
       </div>
-      <div class="set-row">
-        <label for="setRemindHours">🔔 Promemoria poppata<br><span class="muted">Ore tra una poppata e l'avviso (0 = spento)</span></label>
-        <input id="setRemindHours" type="number" min="0" max="12" step="0.5" value="3">
+      <div class="field">
+        <span class="field-label">Quantità (ml)</span>
+        <input id="fMl" type="number" inputmode="numeric" min="1" max="500" step="5" placeholder="Es. 135">
       </div>
-      <div class="set-row">
-        <label for="setAutoBackup">☁️ Backup automatico<br><span class="muted">Scrive un file aggiornato in Documenti</span></label>
-        <label class="switch"><input id="setAutoBackup" type="checkbox" checked><span></span></label>
+      <div class="chips" id="quickMl"></div>
+      <div class="field">
+        <span class="field-label">Chi l'ha dato</span>
+        <div class="who-row" id="whoRow"></div>
       </div>
+      <label class="field">
+        <span class="field-label">Quando</span>
+        <input id="fWhen" type="datetime-local">
+      </label>
       <div class="btn-row">
-        <button id="btnNotifPerm" class="btn btn-ghost" type="button">🔔 Permessi notifiche</button>
-        <button id="btnSaveSettings" class="btn btn-primary" type="button">Salva</button>
+        <button class="btn btn-ghost" type="button" data-close>Annulla</button>
+        <button id="btnSave" class="btn btn-primary" type="button">💾 Salva</button>
       </div>
-      <span class="hint">Promemoria, notifiche timer e backup automatico funzionano nell'APK. Il backup si chiama registro-neonato-autobackup.json nella cartella Documenti.</span>
+      <button id="btnDelete" class="btn btn-danger btn-wide mt" type="button" style="margin-top:10px; display:none;">🗑️ Elimina</button>
     </div>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast"></div>
 
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script>
-    const $ = (selector, root = document) => root.querySelector(selector);
-    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+    // ===== CONFIGURAZIONE =====
+    var FIREBASE_DB_URL = 'https://registro-biberon-default-rtdb.europe-west1.firebasedatabase.app';
+    var FAMILY_NODE = 'nido-8f3k2q';                 // "cartella di famiglia" (deve coincidere con le Regole)
+    var QUICK_ML = [35, 70, 105, 140, 175, 210];     // quantità EFFETTIVE (acqua + polvere): personalizzale qui
+    var WHO = [
+      { id: 'mamma', label: 'Mamma', emoji: '👩' },
+      { id: 'papa',  label: 'Papà',  emoji: '👨' }
+    ];
+    // ==========================
 
-    const EVENTS_KEY = 'registro-neonato.events.v1';
-    const TIMER_KEY = 'registro-neonato.timers.v2';
-    const THEME_KEY = 'registro-neonato.theme.v1';
-    const SETTINGS_KEY = 'registro-neonato.settings.v1';
+    firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+    var db = firebase.database();
+    var ref = db.ref(FAMILY_NODE + '/biberon');
 
-    const storageOk = (function () {
-      try {
-        localStorage.setItem('__registro_neonato_test__', '1');
-        localStorage.removeItem('__registro_neonato_test__');
-        return true;
-      } catch (error) { return false; }
-    })();
+    var items = {};
+    var editingId = null;
+    var selWho = WHO[0].id;
+    var toastT = null;
 
-    let events = [];
-    let timers = {};
-    let timerEditType = null;
-    let editingId = null;
-    let clockInterval = null;
-    let toastTimeout = null;
-    let currentListType = null;
-    let backupTimeout = null;
-    let filterMode = 'today';
-    let filterDay = '';
-    let eventsLimit = 20;
-    let settings = loadSettings();
+    function $(s) { return document.querySelector(s); }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+    function toast(msg) {
+      var el = $('#toast'); el.textContent = msg; el.classList.add('show');
+      clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+    function whoMeta(id) {
+      for (var i = 0; i < WHO.length; i++) if (WHO[i].id === id) return WHO[i];
+      return WHO[0];
+    }
+    function dayStart(ts) { var d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+    function toLocalInput(ts) { var d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
 
-    const TYPE_META = {
-      pipi: { label: 'Pipì', emoji: '💧' },
-      cacca: { label: 'Cacca', emoji: '💩' },
-      poppata: { label: 'Poppata', emoji: '🍼' },
-      sonno: { label: 'Sonno', emoji: '😴' },
-      misura: { label: 'Misura', emoji: '📏' }
-    };
-
-    const LIST_TITLES = {
-      pipi: 'Elenco pipì',
-      cacca: 'Elenco cacca',
-      poppata: 'Elenco poppate',
-      sonno: 'Elenco nanne',
-      misura: 'Elenco misure'
-    };
-
-    const SIDE_META = {
-      dx: { label: 'Seno destro', short: 'destro', emoji: '👉' },
-      sx: { label: 'Seno sinistro', short: 'sinistro', emoji: '👈' },
-      both: { label: 'Entrambi i seni', short: 'entrambi', emoji: '💞' }
-    };
-
-    const POOP_COLORS = {
-      giallo: { label: 'Giallo/senape', emoji: '🟡' },
-      gialloverde: { label: 'Giallo-verde', emoji: '🌿' },
-      verde: { label: 'Verde', emoji: '🟢' },
-      marrone: { label: 'Marrone', emoji: '🟤' },
-      scura: { label: 'Scura/nera', emoji: '⚫' },
-      rossa: { label: 'Con tracce rosse', emoji: '🔴' },
-      altro: { label: 'Altro', emoji: '❓' }
-    };
-
-    const pad = value => String(value).padStart(2, '0');
-
-    function esc(value) {
-      return String(value ?? '').replace(/[&<>"']/g, function (character) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
-      });
+    function renderTop() {
+      var t = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      $('#topDate').textContent = t.charAt(0).toUpperCase() + t.slice(1);
     }
 
-    function uid() {
-      try {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-      } catch (error) { console.warn(error); }
-      return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
-    }
+    function render() {
+      var today = dayStart(Date.now());
+      var list = Object.keys(items).map(function (k) {
+        var o = items[k]; o.id = k; return o;
+      }).filter(function (o) { return o && o.when; })
+        .sort(function (a, b) { return b.when - a.when; });
 
-    function isNativePlatform() {
-      return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-    }
+      var todayList = list.filter(function (o) { return o.when >= today; });
+      var tot = todayList.reduce(function (s, o) { return s + (Number(o.ml) || 0); }, 0);
+      $('#totMl').textContent = tot + ' ml';
+      $('#totCount').textContent = 'oggi · ' + todayList.length + (todayList.length === 1 ? ' biberon' : ' biberon');
 
-    function dayKey(value) {
-      const date = new Date(value);
-      date.setHours(0, 0, 0, 0);
-      return date.getTime();
-    }
-
-    function localDayString(value) {
-      const d = new Date(value);
-      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    }
-
-    function fmtTime(iso) {
-      const date = new Date(iso);
-      if (isNaN(date)) return '';
-      return date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    }
-
-    function fmtDayLabel(iso) {
-      const date = new Date(iso);
-      if (isNaN(date)) return '';
-      const today = new Date();
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      if (dayKey(date) === dayKey(today)) return 'Oggi';
-      if (dayKey(date) === dayKey(yesterday)) return 'Ieri';
-      const text = date.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-      return text.charAt(0).toUpperCase() + text.slice(1);
-    }
-
-    function fmtDuration(minutes) {
-      const value = Math.max(0, Math.round(Number(minutes) || 0));
-      if (value <= 0) return '0 min';
-      const hours = Math.floor(value / 60);
-      const mins = value % 60;
-      if (hours === 0) return mins + ' min';
-      if (mins === 0) return hours + ' h';
-      return hours + ' h ' + mins + ' min';
-    }
-
-    function fmtDec(n) {
-      return String(n).replace('.', ',');
-    }
-
-    function parseDec(value) {
-      if (value == null || String(value).trim() === '') return null;
-      const n = parseFloat(String(value).replace(',', '.'));
-      return isNaN(n) ? null : n;
-    }
-
-    function ago(iso) {
-      const date = new Date(iso);
-      if (isNaN(date)) return '';
-      const diff = Date.now() - date.getTime();
-      if (diff < 0) return 'evento futuro';
-      const minutes = Math.floor(diff / 60000);
-      if (minutes < 1) return 'adesso';
-      if (minutes < 60) return minutes + ' min fa';
-      const hours = Math.floor(minutes / 60);
-      const remainingMinutes = minutes % 60;
-      if (hours < 24) return remainingMinutes ? hours + ' h e ' + remainingMinutes + ' min fa' : hours + ' h fa';
-      const days = Math.floor(hours / 24);
-      return days === 1 ? '1 giorno fa' : days + ' giorni fa';
-    }
-
-    function toLocalInput(date = new Date()) {
-      const value = new Date(date);
-      if (isNaN(value)) value = new Date();
-      return value.getFullYear() + '-' + pad(value.getMonth() + 1) + '-' + pad(value.getDate()) + 'T' + pad(value.getHours()) + ':' + pad(value.getMinutes());
-    }
-
-    function fromLocalInput(value) {
-      if (!value) return new Date();
-      const date = new Date(value);
-      return isNaN(date) ? new Date() : date;
-    }
-
-    function formatDateTimePlain(iso) {
-      const date = new Date(iso);
-      if (isNaN(date)) return '';
-      return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
-    }
-
-    function dateStamp() {
-      const date = new Date();
-      return date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate());
-    }
-
-    function loadSettings() {
-      const defaults = { remindHours: 3, autoBackup: true, name: '' };
-      if (!storageOk) return defaults;
-      try {
-        const raw = localStorage.getItem(SETTINGS_KEY);
-        if (!raw) return defaults;
-        return Object.assign(defaults, JSON.parse(raw));
-      } catch (error) { return defaults; }
-    }
-
-    function saveSettings() {
-      if (!storageOk) return;
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (error) { console.error(error); }
-    }
-
-    function loadEvents() {
-      if (!storageOk) return [];
-      try {
-        const raw = localStorage.getItem(EVENTS_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter(function (event) {
-          return event && TYPE_META[event.type] && event.when && !isNaN(new Date(event.when));
-        });
-      } catch (error) { console.error(error); return []; }
-    }
-
-    function persistEvents() {
-      if (!storageOk) return;
-      try {
-        localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
-        scheduleAutoBackup();
-      } catch (error) { console.error(error); toast('Salvataggio non riuscito'); }
-    }
-
-    function migrateTimer(t) {
-      if (!t || !t.startAt) return null;
-      if (t.accumulatedMs == null) t.accumulatedMs = 0;
-      if (t.runningSince === undefined) t.runningSince = t.startAt;
-      return t;
-    }
-
-    function loadTimers() {
-      if (!storageOk) return {};
-      try {
-        const raw = localStorage.getItem(TIMER_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        if (!parsed) return {};
-        if (parsed.startAt && SIDE_META[parsed.side]) {
-          const legacy = migrateTimer(parsed);
-          return legacy ? { poppata: legacy } : {};
-        }
-        const out = {};
-        if (parsed.poppata && parsed.poppata.startAt) out.poppata = migrateTimer(parsed.poppata);
-        if (parsed.sonno && parsed.sonno.startAt) out.sonno = migrateTimer(parsed.sonno);
-        return out;
-      } catch (error) { return {}; }
-    }
-
-    function persistTimers() {
-      if (!storageOk) return;
-      try {
-        if (Object.keys(timers).length) localStorage.setItem(TIMER_KEY, JSON.stringify(timers));
-        else localStorage.removeItem(TIMER_KEY);
-      } catch (error) { console.error(error); }
-    }
-
-    function elapsedMs(t) {
-      if (!t) return 0;
-      const acc = Number(t.accumulatedMs) || 0;
-      if (t.runningSince == null) return acc;
-      return acc + Math.max(0, Date.now() - t.runningSince);
-    }
-
-    function timerMinutes(t) {
-      return Math.max(1, Math.round(elapsedMs(t) / 60000));
-    }
-
-    function isPaused(t) {
-      return !!t && t.runningSince == null;
-    }
-
-    function addEvent(data) {
-      const when = data.when ? new Date(data.when) : new Date();
-      const event = {
-        id: uid(),
-        type: data.type,
-        when: isNaN(when) ? new Date().toISOString() : when.toISOString(),
-        side: SIDE_META[data.side] ? data.side : null,
-        durationMin: data.durationMin != null ? Number(data.durationMin) : null,
-        poopColor: POOP_COLORS[data.poopColor] ? data.poopColor : null,
-        weightKg: data.weightKg != null ? Number(data.weightKg) : null,
-        heightCm: data.heightCm != null ? Number(data.heightCm) : null,
-        note: String(data.note || ''),
-        createdAt: new Date().toISOString()
-      };
-      events.push(event);
-      persistEvents();
-      renderAll();
-      return event;
-    }
-
-    function updateEvent(id, patch) {
-      const ev = events.find(function (e) { return e.id === id; });
-      if (!ev) return;
-      Object.assign(ev, patch);
-      persistEvents();
-      renderAll();
-    }
-
-    function deleteEvent(id) {
-      events = events.filter(function (event) { return event.id !== id; });
-      persistEvents();
-      renderAll();
-    }
-
-    function importEvents(imported) {
-      const map = new Map(events.map(function (event) { return [event.id, event]; }));
-      let added = 0;
-      imported.forEach(function (raw) {
-        if (!raw || !TYPE_META[raw.type] || !raw.when) return;
-        const when = new Date(raw.when);
-        if (isNaN(when)) return;
-        const event = {
-          id: raw.id || uid(),
-          type: raw.type,
-          when: when.toISOString(),
-          side: SIDE_META[raw.side] ? raw.side : null,
-          durationMin: raw.durationMin != null ? Number(raw.durationMin) : null,
-          poopColor: POOP_COLORS[raw.poopColor] ? raw.poopColor : null,
-          weightKg: raw.weightKg != null ? Number(raw.weightKg) : null,
-          heightCm: raw.heightCm != null ? Number(raw.heightCm) : null,
-          note: String(raw.note || ''),
-          createdAt: raw.createdAt || new Date().toISOString()
-        };
-        if (!map.has(event.id)) added++;
-        map.set(event.id, event);
-      });
-      events = Array.from(map.values());
-      persistEvents();
-      renderAll();
-      return added;
-    }
-
-    function toast(message) {
-      const element = $('#toast');
-      element.textContent = message;
-      element.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(function () { element.classList.remove('show'); }, 2600);
-    }
-
-    function lastFeeding() {
-      const feeds = events.filter(function (e) { return e.type === 'poppata'; })
-        .sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
-      return feeds[0] || null;
-    }
-
-    function lastMeasure() {
-      const list = events.filter(function (e) { return e.type === 'misura'; })
-        .sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
-      return list[0] || null;
-    }
-
-    function renderTitle() {
-      $('#appTitle').textContent = settings.name ? '🍼 ' + settings.name : '🍼 Registro Neonato';
-    }
-
-    function renderTopDate() {
-      const text = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-      $('#topDate').textContent = text.charAt(0).toUpperCase() + text.slice(1);
-    }
-
-    function filterEvents(list) {
-      return list.filter(matchesFilter);
-    }
-
-    function countLabel(base) {
-      return base;
-    }
-
-    function renderSummary() {
-      const targetEvents = filterEvents(events);
-
-      const pees = targetEvents.filter(e => e.type === 'pipi');
-      const poops = targetEvents.filter(e => e.type === 'cacca');
-      const feeds = targetEvents.filter(e => e.type === 'poppata');
-      const naps = targetEvents.filter(e => e.type === 'sonno');
-
-      const feedMinutes = feeds.reduce((s, e) => s + (Number(e.durationMin) || 0), 0);
-      const sleepMinutes = naps.reduce((s, e) => s + (Number(e.durationMin) || 0), 0);
-
-      $('#statPee').textContent = pees.length;
-      $('#statPoop').textContent = poops.length;
-      $('#statFeed').textContent = feeds.length;
-      $('#statFeedTime').textContent = fmtDuration(feedMinutes);
-      $('#statNap').textContent = naps.length;
-      $('#statSleep').textContent = fmtDuration(sleepMinutes);
-
-      // Etichette dinamiche
-      const labels = [
-        ['pipi', 'Pipì'],
-        ['cacca', 'Cacca'],
-        ['poppata', 'Poppate'],
-        ['poppata_time', 'Latte'],
-        ['sonno', 'Nanne'],
-        ['sonno_time', 'Sonno']
-      ];
-      const smalls = document.querySelectorAll('.stat small');
-      const baseLabels = ['Pipì', 'Cacca', 'Poppate', 'Latte', 'Nanne', 'Sonno'];
-      smalls.forEach(function (el, i) { el.textContent = countLabel(baseLabels[i]); });
-
-      const last = lastFeeding();
-      const line = $('#lastFeedLine');
-      if (!last) { line.textContent = 'Ultima poppata: —'; }
-      else {
-        const side = SIDE_META[last.side];
-        let text = 'Ultima poppata: ' + fmtTime(last.when);
-        if (side) text += ' · ' + side.short;
-        if (last.durationMin) text += ' · ' + fmtDuration(last.durationMin);
-        text += ' · ' + ago(last.when);
-        if (last.side === 'dx') text += ' · Suggerito: seno sinistro 👈';
-        else if (last.side === 'sx') text += ' · Suggerito: seno destro 👉';
-        line.textContent = text;
-      }
-
-      const m = lastMeasure();
-      const mLine = $('#lastMeasureLine');
-      if (!m) { mLine.textContent = 'Ultima misura: —'; }
-      else {
-        const parts = [];
-        if (m.weightKg != null) parts.push('⚖️ ' + fmtDec(m.weightKg) + ' kg');
-        if (m.heightCm != null) parts.push('📏 ' + fmtDec(m.heightCm) + ' cm');
-        mLine.textContent = 'Ultima misura: ' + (parts.join(' · ') || '—') + ' · ' + fmtDayLabel(m.when) + ' (tocca per lo storico)';
-      }
-    }
-
-    function eventSubtitle(event) {
-      const parts = [];
-      if (event.type === 'poppata') {
-        const side = SIDE_META[event.side];
-        if (side) parts.push(side.emoji + ' ' + side.label);
-        if (event.durationMin) parts.push(fmtDuration(event.durationMin));
-      } else if (event.type === 'cacca') {
-        const color = POOP_COLORS[event.poopColor];
-        if (color) parts.push(color.emoji + ' ' + color.label);
-      } else if (event.type === 'sonno') {
-        if (event.durationMin) parts.push('🌙 ' + fmtDuration(event.durationMin));
-      } else if (event.type === 'misura') {
-        if (event.weightKg != null) parts.push('⚖️ ' + fmtDec(event.weightKg) + ' kg');
-        if (event.heightCm != null) parts.push('📏 ' + fmtDec(event.heightCm) + ' cm');
-      }
-      if (event.note) parts.push(event.note);
-      return parts.join(' · ') || 'Evento registrato';
-    }
-
-    function eventItemHtml(event) {
-      const meta = TYPE_META[event.type] || { label: event.type, emoji: '📝' };
-      return '<div class="event" data-id="' + esc(event.id) + '">' +
-        '<div class="event-emoji">' + meta.emoji + '</div>' +
-        '<div class="event-body">' +
-          '<div class="event-title">' + esc(fmtTime(event.when)) + ' · ' + esc(meta.label) + '</div>' +
-          '<div class="event-sub">' + esc(eventSubtitle(event)) + '</div>' +
-        '</div>' +
-        '<button class="delete" type="button" data-delete="' + esc(event.id) + '" aria-label="Elimina evento">✕</button>' +
-      '</div>';
-    }
-
-    function groupedEventsHtml(list) {
-      let html = '';
-      let lastDay = null;
-      list.forEach(function (event) {
-        const day = dayKey(event.when);
-        if (day !== lastDay) {
-          html += '<div class="day">' + esc(fmtDayLabel(event.when)) + '</div>';
-          lastDay = day;
-        }
-        html += eventItemHtml(event);
-      });
-      return html;
-    }
-
-    function matchesFilter(ev) {
-      if (filterMode === 'all') return true;
-      if (filterMode === 'today') return dayKey(new Date(ev.when)) === dayKey(new Date());
-      if (filterMode === 'yesterday') {
-        const y = new Date();
-        y.setDate(y.getDate() - 1);
-        return dayKey(new Date(ev.when)) === dayKey(y);
-      }
-      if (filterMode === 'day') return localDayString(ev.when) === filterDay;
-      return true;
-    }
-
-    function updateFilterChips() {
-      $$('#filterChips [data-filter]').forEach(function (b) {
-        b.classList.toggle('active', b.getAttribute('data-filter') === filterMode);
-      });
-    }
-
-    function renderEvents() {
-      const container = $('#events');
-      const sorted = events.slice().sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
-      const filtered = sorted.filter(matchesFilter);
-      const limited = filtered.slice(0, eventsLimit);
-
-      $('#eventCount').textContent = filtered.length
-        ? filtered.length + (filtered.length === 1 ? ' evento' : ' eventi')
-        : '';
-
-      if (filterMode === 'today') $('#eventsTitle').textContent = 'Eventi di oggi';
-      else if (filterMode === 'yesterday') $('#eventsTitle').textContent = 'Eventi di ieri';
-      else if (filterMode === 'day' && filterDay) {
-        const d = new Date(filterDay + 'T12:00');
-        $('#eventsTitle').textContent = 'Eventi del ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-      } else $('#eventsTitle').textContent = 'Tutti gli eventi';
-
-      if (!limited.length) {
-        container.innerHTML = events.length
-          ? '<div class="empty">🗓️ Nessun evento nel periodo scelto.</div>'
-          : '<div class="empty">👶 Nessun evento registrato.<br><small>Premi uno dei pulsanti qui sopra.</small></div>';
+      var box = $('#list');
+      if (!todayList.length) {
+        box.innerHTML = '<div class="empty">👶 Nessun biberon oggi.<br>Tocca "+ Biberon" per iniziare.</div>';
         return;
       }
-
-      let html = groupedEventsHtml(limited);
-
-      if (filtered.length > eventsLimit) {
-        const remaining = filtered.length - eventsLimit;
-        html += '<button id="btnLoadMore" class="btn btn-ghost btn-wide mt" type="button">📜 Mostra altri (' + remaining + ' rimasti)</button>';
-      } else if (filtered.length > 20) {
-        html += '<div class="muted" style="text-align:center; padding:12px 0; font-size:13px;">✓ Tutti gli eventi del periodo sono visibili</div>';
-      }
-
-      container.innerHTML = html;
-    }
-
-    function renderListModal() {
-      const container = $('#listEvents');
-      if (!currentListType) { container.innerHTML = ''; return; }
-      $('#listTitle').textContent = LIST_TITLES[currentListType] || 'Elenco';
-      const filtered = events
-        .filter(function (e) { return e.type === currentListType; })
-        .sort(function (a, b) { return new Date(b.when) - new Date(a.when); });
-      if (!filtered.length) { container.innerHTML = '<div class="empty">Nessun evento di questo tipo.</div>'; return; }
-      container.innerHTML = groupedEventsHtml(filtered);
-    }
-
-    function openList(type) {
-      if (!TYPE_META[type]) return;
-      currentListType = type;
-      renderListModal();
-      openModal('#modalList');
-    }
-
-    function clockTextMs(ms) {
-      const total = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(total / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      return h > 0 ? pad(h) + ':' + pad(m) + ':' + pad(s) : pad(m) + ':' + pad(s);
-    }
-
-    function updateTimerClocks() {
-      ['poppata', 'sonno'].forEach(function (type) {
-        const el = document.querySelector('[data-clock="' + type + '"]');
-        if (el && timers[type]) el.textContent = clockTextMs(elapsedMs(timers[type]));
-      });
-    }
-
-    function startClock() {
-      stopClock();
-      clockInterval = setInterval(updateTimerClocks, 1000);
-    }
-
-    function stopClock() {
-      if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
-    }
-
-    function renderTimers() {
-      const box = $('#timersBox');
-      const active = ['poppata', 'sonno'].filter(function (t) { return timers[t]; });
-      if (!active.length) { box.innerHTML = ''; stopClock(); return; }
-
-      box.innerHTML = active.map(function (type) {
-        const t = timers[type];
-        const paused = isPaused(t);
-        const title = type === 'poppata' ? '🤱 Poppata in corso' : '😴 Nanna in corso';
-        const side = type === 'poppata' && SIDE_META[t.side]
-          ? '<div class="muted">' + SIDE_META[t.side].emoji + ' ' + SIDE_META[t.side].label + '</div>'
-          : '';
-        const stateLine = paused
-          ? '<div class="muted">⏸️ In pausa · accumulati ' + fmtDuration(timerMinutes(t)) + '</div>'
-          : '<div class="muted">Iniziata alle ' + esc(fmtTime(t.when || new Date(t.startAt).toISOString())) + '</div>';
-
-        return '<section class="timer' + (paused ? ' paused' : '') + '">' +
-          '<div class="timer-top"><div><strong>' + title + '</strong>' + side + stateLine + '</div>' +
-          '<div class="timer-time" data-clock="' + type + '">00:00</div></div>' +
-          '<div class="btn-row">' +
-            '<button class="btn btn-ghost" type="button" data-timer-action="togglepause" data-type="' + type + '">' + (paused ? '▶️ Riprendi' : '⏸️ Pausa') + '</button>' +
-            '<button class="btn btn-primary" type="button" data-timer-action="save" data-type="' + type + '">✅ Salva</button>' +
-          '</div>' +
-          '<div class="btn-row tight">' +
-            '<button class="btn btn-ghost" type="button" data-timer-action="edit" data-type="' + type + '">✏️ Modifica</button>' +
-            '<button class="btn btn-danger" type="button" data-timer-action="cancel" data-type="' + type + '">🗑️ Annulla</button>' +
-          '</div>' +
-        '</section>';
+      box.innerHTML = todayList.map(function (o) {
+        var w = whoMeta(o.who);
+        var d = new Date(o.when);
+        return '<div class="row" data-id="' + esc(o.id) + '">' +
+          '<span class="who">' + w.emoji + '</span>' +
+          '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
+          '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span></span>' +
+        '</div>';
       }).join('');
-
-      updateTimerClocks();
-      startClock();
     }
 
-    function renderAll() {
-      renderTitle();
-      renderTopDate();
-      renderSummary();
-      renderEvents();
-      renderTimers();
-      const listModal = $('#modalList');
-      if (listModal && listModal.classList.contains('open') && currentListType) renderListModal();
-      rescheduleReminder();
+    // Sync in tempo reale
+    ref.on('value', function (snap) {
+      items = snap.val() || {};
+      render();
+    });
+
+    // Pallino connessione
+    db.ref('.info/connected').on('value', function (snap) {
+      $('#connDot').classList.toggle('on', snap.val() === true);
+    });
+
+    function buildQuick() {
+      $('#quickMl').innerHTML = QUICK_ML.map(function (ml) {
+        return '<button class="chip-button" type="button" data-ml="' + ml + '">' + ml + ' ml</button>';
+      }).join('');
+    }
+    function buildWho() {
+      $('#whoRow').innerHTML = WHO.map(function (w) {
+        return '<button class="who-btn' + (w.id === selWho ? ' sel' : '') + '" type="button" data-who="' + w.id + '">' + w.emoji + ' ' + w.label + '</button>';
+      }).join('');
     }
 
-    function openModal(selector) {
-      const modal = $(selector);
-      if (!modal) return;
-      modal.classList.add('open');
-      document.body.classList.add('modal-open');
-    }
-
-    function closeModal(selectorOrElement) {
-      const modal = typeof selectorOrElement === 'string' ? $(selectorOrElement) : selectorOrElement;
-      if (!modal) return;
-      modal.classList.remove('open');
-      if (!document.querySelector('.modal.open')) document.body.classList.remove('modal-open');
-    }
-
-    function closeAllModals() { $$('.modal.open').forEach(closeModal); }
-
-    function openPee() {
-      editingId = null;
-      $('#formPee').reset();
-      $('#peeWhen').value = toLocalInput();
-      openModal('#modalPee');
-    }
-
-    function openPoop() {
-      editingId = null;
-      $('#formPoop').reset();
-      $('#poopWhen').value = toLocalInput();
-      openModal('#modalPoop');
-    }
-
-    function openFeed() {
-      editingId = null;
-      $('#formFeed').reset();
-      timerEditType = null;
-      $('#feedWhen').value = toLocalInput();
-      $('#feedDuration').value = '';
-      $('#btnStartTimer').style.display = '';
-      openModal('#modalFeed');
-    }
-
-    function openSonno() {
-      editingId = null;
-      $('#formSonno').reset();
-      timerEditType = null;
-      $('#sonnoWhen').value = toLocalInput();
-      $('#sonnoDuration').value = '';
-      $('#btnStartSonnoTimer').style.display = '';
-      openModal('#modalSonno');
-    }
-
-    function openMisura() {
-      editingId = null;
-      $('#formMisura').reset();
-      $('#misuraWhen').value = toLocalInput();
-      openModal('#modalMisura');
-    }
-
-    function openEdit(id) {
-      const ev = events.find(function (e) { return e.id === id; });
-      if (!ev) return;
-      editingId = id;
-
-      if (ev.type === 'pipi') {
-        $('#formPee').reset();
-        $('#peeWhen').value = toLocalInput(new Date(ev.when));
-        $('#peeNote').value = ev.note || '';
-        openModal('#modalPee');
-      } else if (ev.type === 'cacca') {
-        $('#formPoop').reset();
-        $('#poopWhen').value = toLocalInput(new Date(ev.when));
-        if (ev.poopColor) {
-          const r = $('#formPoop input[name="poopColor"][value="' + ev.poopColor + '"]');
-          if (r) r.checked = true;
-        }
-        $('#poopNote').value = ev.note || '';
-        openModal('#modalPoop');
-      } else if (ev.type === 'poppata') {
-        $('#formFeed').reset();
-        $('#feedWhen').value = toLocalInput(new Date(ev.when));
-        if (ev.side) {
-          const s = $('#formFeed input[name="side"][value="' + ev.side + '"]');
-          if (s) s.checked = true;
-        }
-        $('#feedDuration').value = ev.durationMin || '';
-        $('#feedNote').value = ev.note || '';
-        $('#btnStartTimer').style.display = 'none';
-        openModal('#modalFeed');
-      } else if (ev.type === 'sonno') {
-        $('#formSonno').reset();
-        $('#sonnoWhen').value = toLocalInput(new Date(ev.when));
-        $('#sonnoDuration').value = ev.durationMin || '';
-        $('#sonnoNote').value = ev.note || '';
-        $('#btnStartSonnoTimer').style.display = 'none';
-        openModal('#modalSonno');
-      } else if (ev.type === 'misura') {
-        $('#formMisura').reset();
-        $('#misuraWhen').value = toLocalInput(new Date(ev.when));
-        $('#misuraWeight').value = ev.weightKg != null ? fmtDec(ev.weightKg) : '';
-        $('#misuraHeight').value = ev.heightCm != null ? fmtDec(ev.heightCm) : '';
-        $('#misuraNote').value = ev.note || '';
-        openModal('#modalMisura');
+    function openForm(id) {
+      editingId = id || null;
+      $('#formTitle').textContent = id ? '✏️ Modifica biberon' : '🍼 Nuovo biberon';
+      $('#btnDelete').style.display = id ? '' : 'none';
+      if (id && items[id]) {
+        var o = items[id];
+        $('#fMl').value = o.ml || '';
+        selWho = o.who || WHO[0].id;
+        $('#fWhen').value = toLocalInput(o.when);
       } else {
-        editingId = null;
+        $('#fMl').value = '';
+        selWho = WHO[0].id;
+        $('#fWhen').value = toLocalInput(Date.now());
       }
+      buildWho();
+      $('#modalForm').classList.add('open');
     }
+    function closeForm() { $('#modalForm').classList.remove('open'); editingId = null; }
 
-    function getRadioValue(formSelector, name) {
-      const checked = $(formSelector + ' input[name="' + name + '"]:checked');
-      return checked ? checked.value : '';
-    }
+    $('#fabAdd').addEventListener('click', function () { openForm(null); });
+    $('#quickMl').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ml]'); if (!b) return;
+      $('#fMl').value = b.getAttribute('data-ml');
+    });
+    $('#whoRow').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-who]'); if (!b) return;
+      selWho = b.getAttribute('data-who'); buildWho();
+    });
+    $('#list').addEventListener('click', function (e) {
+      var row = e.target.closest('[data-id]'); if (!row) return;
+      openForm(row.getAttribute('data-id'));
+    });
+    $$close = document.querySelectorAll('[data-close]');
+    for (var i = 0; i < $$close.length; i++) $$close[i].addEventListener('click', closeForm);
 
-    function csvCell(value) {
-      const text = String(value ?? '');
-      return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-    }
+    $('#btnSave').addEventListener('click', function () {
+      var ml = parseInt($('#fMl').value, 10);
+      if (!ml || ml <= 0) { toast('Inserisci i ml'); return; }
+      var when = new Date($('#fWhen').value).getTime();
+      if (isNaN(when)) when = Date.now();
+      var data = { ml: ml, who: selWho, when: when };
+      if (editingId) ref.child(editingId).update(data);
+      else ref.push(data);
+      closeForm();
+      toast(editingId ? 'Aggiornato ✏️' : 'Salvato 🍼');
+    });
 
-    function toCSV() {
-      const sorted = events.slice().sort(function (a, b) { return new Date(a.when) - new Date(b.when); });
-      const header = ['id', 'data_ora', 'tipo', 'seno', 'durata_minuti', 'colore_cacca', 'peso_kg', 'altezza_cm', 'note'];
-      const rows = sorted.map(function (event) {
-        return [
-          event.id || '',
-          formatDateTimePlain(event.when),
-          TYPE_META[event.type] ? TYPE_META[event.type].label : event.type,
-          SIDE_META[event.side] ? SIDE_META[event.side].label : '',
-          event.durationMin || '',
-          POOP_COLORS[event.poopColor] ? POOP_COLORS[event.poopColor].label : '',
-          event.weightKg != null ? event.weightKg : '',
-          event.heightCm != null ? event.heightCm : '',
-          event.note || ''
-        ];
-      });
-      return '\uFEFF' + [header].concat(rows).map(row => row.map(csvCell).join(',')).join('\r\n');
-    }
-
-    function toJSON() {
-      const sorted = events.slice().sort(function (a, b) { return new Date(a.when) - new Date(b.when); });
-      return JSON.stringify({ app: 'Registro Neonato', version: 1, exportedAt: new Date().toISOString(), count: sorted.length, events: sorted }, null, 2);
-    }
-
-    function downloadFile(filename, mime, text) {
-      const blob = new Blob([text], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = filename; link.rel = 'noopener'; link.style.display = 'none';
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-    }
-
-    async function copyToClipboard(text) {
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(text);
-          toast('Dati copiati negli appunti 📋');
-          return true;
-        }
-      } catch (error) { console.error(error); }
-      return false;
-    }
-
-    async function nativeExportFile(filename, text) {
-      const plugins = window.Capacitor && window.Capacitor.Plugins;
-      if (!plugins || !plugins.Filesystem || !plugins.Share) throw new Error('Plugin Capacitor non disponibili');
-      const Filesystem = plugins.Filesystem;
-      const Share = plugins.Share;
-      if (typeof Filesystem.requestPermissions === 'function') {
-        try { await Filesystem.requestPermissions(); } catch (error) { console.warn(error); }
-      }
-      try { await Filesystem.deleteFile({ path: filename, directory: 'DOCUMENTS' }); } catch (error) {}
-      await Filesystem.writeFile({ path: filename, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
-      const uri = await Filesystem.getUri({ directory: 'DOCUMENTS', path: filename });
-      try {
-        await Share.share({ title: 'Registro Neonato', url: uri.uri });
-      } catch (error) {
-        const message = String((error && error.message) || error || '').toLowerCase();
-        if (message.includes('cancel')) { const cancelError = new Error('cancelled'); cancelError.cancelled = true; throw cancelError; }
-        throw error;
-      }
-    }
-
-    async function exportFile(filename, mime, text) {
-      if (isNativePlatform()) {
-        try {
-          await nativeExportFile(filename, text);
-          return true;
-        } catch (error) {
-          if (error && error.cancelled) return false;
-          console.warn('Export nativo non riuscito, provo il fallback.', error);
-          if (await copyToClipboard(text)) return true;
-        }
-      }
-      try {
-        if (typeof File !== 'undefined' && navigator.canShare) {
-          const file = new File([text], filename, { type: mime });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'Registro Neonato' });
-            return true;
-          }
-        }
-      } catch (error) {
-        if (error && error.name === 'AbortError') return false;
-        console.warn('Condivisione web non riuscita, uso il download.', error);
-      }
-      downloadFile(filename, mime, text);
-      return true;
-    }
-
-    function scheduleAutoBackup() {
-      if (!isNativePlatform() || !settings.autoBackup) return;
-      clearTimeout(backupTimeout);
-      backupTimeout = setTimeout(writeAutoBackup, 4000);
-    }
-
-    async function writeAutoBackup() {
-      try {
-        const Filesystem = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
-        if (!Filesystem) return;
-        await Filesystem.writeFile({ path: 'registro-neonato-autobackup.json', data: toJSON(), directory: 'DOCUMENTS', encoding: 'utf8', recursive: true });
-      } catch (error) { console.warn('Backup automatico non riuscito.', error); }
-    }
-
-    const REMIND_ID = 1001;
-
-    function timerNotifyId(type) {
-      return type === 'poppata' ? 2001 : 2002;
-    }
-
-    function getLN() {
-      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
-    }
-
-    async function initNotifications() {
-      if (!isNativePlatform()) return;
-      const LN = getLN();
-      if (!LN) return;
-      try {
-        if (LN.createChannel) {
-          await LN.createChannel({ id: 'promemoria', name: 'Promemoria', description: 'Avvisi poppate', importance: 3, visibility: 1 });
-          await LN.createChannel({ id: 'timer', name: 'Timer in corso', description: 'Notifica persistente dei timer', importance: 2, visibility: 1 });
-        }
-      } catch (error) { console.warn(error); }
-    }
-
-    async function updateTimerNotification(type) {
-      if (!isNativePlatform()) return;
-      const LN = getLN();
-      if (!LN) return;
-      const id = timerNotifyId(type);
-      try { await LN.cancel({ notifications: [{ id: id }] }); } catch (error) {}
-
-      const t = timers[type];
-      if (!t) return;
-
-      const start = fmtTime(t.when || new Date(t.startAt).toISOString());
-      let title, body;
-
-      if (isPaused(t)) {
-        title = (type === 'poppata' ? '🤱 Poppata' : '😴 Nanna') + ' ⏸️ in pausa';
-        body = 'Accumulati ' + fmtDuration(timerMinutes(t)) + ' · dalle ' + start;
-      } else {
-        title = type === 'poppata' ? '🤱 Poppata in corso' : '😴 Nanna in corso';
-        body = 'Dalle ' + start + (type === 'poppata' && SIDE_META[t.side] ? ' · ' + SIDE_META[t.side].label : '');
-      }
-
-      try {
-        await LN.schedule({
-          notifications: [{
-            id: id,
-            title: title,
-            body: body,
-            channelId: 'timer',
-            ongoing: true,
-            schedule: { at: new Date(Date.now() + 300) }
-          }]
-        });
-      } catch (error) { console.warn('Notifica timer non pianificata.', error); }
-    }
-
-    async function clearTimerNotification(type) {
-      if (!isNativePlatform()) return;
-      const LN = getLN();
-      if (!LN) return;
-      try { await LN.cancel({ notifications: [{ id: timerNotifyId(type) }] }); } catch (error) {}
-    }
-
-    function syncTimerNotifications() {
-      ['poppata', 'sonno'].forEach(function (type) { updateTimerNotification(type); });
-    }
-
-    async function rescheduleReminder() {
-      if (!isNativePlatform()) return;
-      const LN = getLN();
-      if (!LN) return;
-      const hours = Number(settings.remindHours) || 0;
-      try { await LN.cancel({ notifications: [{ id: REMIND_ID }] }); } catch (error) {}
-      if (hours <= 0) return;
-      const last = lastFeeding();
-      if (!last) return;
-      let at = new Date(last.when).getTime() + hours * 3600000;
-      if (at < Date.now() + 30000) at = Date.now() + 60000;
-      try {
-        await LN.schedule({
-          notifications: [{
-            id: REMIND_ID,
-            title: (settings.name ? settings.name + ' 🍼' : 'Poppata 🍼'),
-            body: 'Sono passate ' + hours + ' h dall\'ultima poppata (' + fmtTime(last.when) + ')',
-            schedule: { at: new Date(at) },
-            channelId: 'promemoria'
-          }]
-        });
-      } catch (error) { console.warn('Promemoria non pianificato.', error); }
-    }
-
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      try { localStorage.setItem(THEME_KEY, theme); } catch (error) { console.error(error); }
-      const button = $('#themeBtn');
-      if (button) button.textContent = theme === 'dark' ? '☀️' : '🌙';
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'dark' ? '#141017' : '#fff7f2');
-    }
-
-    function initTheme() {
-      let saved = null;
-      try { saved = localStorage.getItem(THEME_KEY); } catch (error) { console.error(error); }
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light'));
-    }
-
-    function onEventListClick(event) {
-      const del = event.target.closest('[data-delete]');
-      if (del) {
-        const id = del.getAttribute('data-delete');
-        if (confirm('Eliminare questo evento?')) deleteEvent(id);
-        return;
-      }
-      const row = event.target.closest('[data-id]');
-      if (row) openEdit(row.getAttribute('data-id'));
-    }
-
-    function togglePause(type) {
-      const t = timers[type];
-      if (!t) return;
-      if (isPaused(t)) {
-        t.runningSince = Date.now();
-        toast('Timer ripreso ▶️');
-      } else {
-        t.accumulatedMs = elapsedMs(t);
-        t.runningSince = null;
-        toast('Timer in pausa ⏸️');
-      }
-      persistTimers();
-      renderAll();
-      updateTimerNotification(type);
-    }
-
-    function saveTimer(type) {
-      const t = timers[type];
-      if (!t) return;
-      const minutes = timerMinutes(t);
-      const when = t.when || new Date(t.startAt).toISOString();
-      if (type === 'poppata') addEvent({ type: 'poppata', when: when, side: t.side, durationMin: minutes, note: '' });
-      else addEvent({ type: 'sonno', when: when, durationMin: minutes, note: '' });
-      delete timers[type];
-      persistTimers();
-      clearTimerNotification(type);
-      toast(type === 'poppata' ? 'Poppata salvata: ' + fmtDuration(minutes) + ' 🍼' : 'Nanna salvata: ' + fmtDuration(minutes) + ' 😴');
-    }
-
-    function editTimer(type) {
-      const t = timers[type];
-      if (!t) return;
-      timerEditType = type;
-      const minutes = timerMinutes(t);
-      if (type === 'poppata') {
-        editingId = null;
-        $('#formFeed').reset();
-        $('#feedWhen').value = toLocalInput(new Date(t.when || t.startAt));
-        $('#feedDuration').value = minutes;
-        const sideInput = $('#formFeed input[name="side"][value="' + t.side + '"]');
-        if (sideInput) sideInput.checked = true;
-        $('#btnStartTimer').style.display = '';
-        openModal('#modalFeed');
-      } else {
-        editingId = null;
-        $('#formSonno').reset();
-        $('#sonnoWhen').value = toLocalInput(new Date(t.when || t.startAt));
-        $('#sonnoDuration').value = minutes;
-        $('#btnStartSonnoTimer').style.display = '';
-        openModal('#modalSonno');
-      }
-    }
-
-    function openSettings() {
-      $('#setName').value = settings.name || '';
-      $('#setRemindHours').value = settings.remindHours;
-      $('#setAutoBackup').checked = !!settings.autoBackup;
-      openModal('#modalSettings');
-    }
-
-    function bindUi() {
-      $('#btnPee').addEventListener('click', openPee);
-      $('#btnPoop').addEventListener('click', openPoop);
-      $('#btnFeed').addEventListener('click', openFeed);
-      $('#btnSonno').addEventListener('click', openSonno);
-      $('#btnMisura').addEventListener('click', openMisura);
-      $('#btnSettings').addEventListener('click', openSettings);
-      $('#btnExportAction').addEventListener('click', function () { openModal('#modalExport'); });
-
-      $('#lastMeasureLine').addEventListener('click', function () { openList('misura'); });
-
-      $$('.stat[data-list]').forEach(function (button) {
-        button.addEventListener('click', function () { openList(button.getAttribute('data-list')); });
-      });
-
-      function resetEventsLimit() { eventsLimit = 20; }
-
-      $$('#filterChips [data-filter]').forEach(function (button) {
-        button.addEventListener('click', function () {
-          filterMode = button.getAttribute('data-filter');
-          filterDay = '';
-          $('#filterDate').value = '';
-          resetEventsLimit();
-          updateFilterChips();
-          renderAll();
-        });
-      });
-
-      $('#filterDate').addEventListener('change', function () {
-        const v = $('#filterDate').value;
-        if (v) { filterMode = 'day'; filterDay = v; }
-        else { filterMode = 'all'; filterDay = ''; }
-        resetEventsLimit();
-        updateFilterChips();
-        renderAll();
-      });
-
-      $('#events').addEventListener('click', function (event) {
-        const more = event.target.closest('#btnLoadMore');
-        if (more) {
-          eventsLimit += 20;
-          renderEvents();
-          return;
-        }
-        onEventListClick(event);
-      });
-
-      $$('.modal').forEach(function (modal) {
-        modal.addEventListener('click', function (event) { if (event.target === modal) closeModal(modal); });
-      });
-
-      $$('[data-close]').forEach(function (button) {
-        button.addEventListener('click', function () { const modal = button.closest('.modal'); if (modal) closeModal(modal); });
-      });
-
-      $('#listEvents').addEventListener('click', onEventListClick);
-
-      $('#timersBox').addEventListener('click', function (event) {
-        const button = event.target.closest('[data-timer-action]');
-        if (!button) return;
-        const type = button.getAttribute('data-type');
-        const action = button.getAttribute('data-timer-action');
-        if (action === 'save') saveTimer(type);
-        else if (action === 'edit') editTimer(type);
-        else if (action === 'togglepause') togglePause(type);
-        else if (action === 'cancel') {
-          if (confirm('Annullare il timer in corso?')) {
-            delete timers[type];
-            persistTimers();
-            clearTimerNotification(type);
-            renderAll();
-            toast('Timer annullato');
-          }
-        }
-      });
-
-      $$('.chip-button[data-minutes]').forEach(function (button) {
-        button.addEventListener('click', function () {
-          const modal = button.closest('.modal');
-          const input = modal ? modal.querySelector('input[type="number"]') : null;
-          if (input) input.value = button.getAttribute('data-minutes');
-        });
-      });
-
-      $('#themeBtn').addEventListener('click', function () {
-        const current = document.documentElement.getAttribute('data-theme');
-        applyTheme(current === 'dark' ? 'light' : 'dark');
-      });
-
-      $('#formPee').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const when = fromLocalInput($('#peeWhen').value);
-        const note = $('#peeNote').value.trim();
-        if (editingId) {
-          updateEvent(editingId, { when: when.toISOString(), note: note });
-          editingId = null;
-          toast('Evento aggiornato ✏️');
-        } else {
-          addEvent({ type: 'pipi', when: when.toISOString(), note: note });
-          toast('Pipì salvata 💧');
-        }
-        closeModal('#modalPee');
-      });
-
-      $('#formPoop').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const color = getRadioValue('#formPoop', 'poopColor');
-        if (!color) { toast('Scegli un colore'); return; }
-        const when = fromLocalInput($('#poopWhen').value);
-        const note = $('#poopNote').value.trim();
-        if (editingId) {
-          updateEvent(editingId, { when: when.toISOString(), poopColor: color, note: note });
-          editingId = null;
-          toast('Evento aggiornato ✏️');
-        } else {
-          addEvent({ type: 'cacca', when: when.toISOString(), poopColor: color, note: note });
-          toast('Cacca salvata 💩');
-        }
-        closeModal('#modalPoop');
-      });
-
-      $('#formFeed').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const side = getRadioValue('#formFeed', 'side');
-        if (!side) { toast('Scegli seno destro, sinistro o entrambi'); return; }
-        const durationValue = $('#feedDuration').value.trim();
-        const duration = parseInt(durationValue, 10);
-        if (!durationValue || isNaN(duration) || duration <= 0) { toast('Inserisci la durata in minuti'); return; }
-        const when = fromLocalInput($('#feedWhen').value);
-        const note = $('#feedNote').value.trim();
-        if (editingId) {
-          updateEvent(editingId, { when: when.toISOString(), side: side, durationMin: duration, note: note });
-          editingId = null;
-          toast('Evento aggiornato ✏️');
-        } else {
-          addEvent({ type: 'poppata', when: when.toISOString(), side: side, durationMin: duration, note: note });
-          toast('Poppata salvata 🍼');
-        }
-        if (timerEditType === 'poppata') { delete timers.poppata; persistTimers(); clearTimerNotification('poppata'); }
-        timerEditType = null;
-        closeModal('#modalFeed');
-      });
-
-      $('#formSonno').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const durationValue = $('#sonnoDuration').value.trim();
-        const duration = parseInt(durationValue, 10);
-        if (!durationValue || isNaN(duration) || duration <= 0) { toast('Inserisci la durata in minuti'); return; }
-        const when = fromLocalInput($('#sonnoWhen').value);
-        const note = $('#sonnoNote').value.trim();
-        if (editingId) {
-          updateEvent(editingId, { when: when.toISOString(), durationMin: duration, note: note });
-          editingId = null;
-          toast('Evento aggiornato ✏️');
-        } else {
-          addEvent({ type: 'sonno', when: when.toISOString(), durationMin: duration, note: note });
-          toast('Nanna salvata 😴');
-        }
-        if (timerEditType === 'sonno') { delete timers.sonno; persistTimers(); clearTimerNotification('sonno'); }
-        timerEditType = null;
-        closeModal('#modalSonno');
-      });
-
-      $('#formMisura').addEventListener('submit', function (event) {
-        event.preventDefault();
-        const weight = parseDec($('#misuraWeight').value);
-        const height = parseDec($('#misuraHeight').value);
-        if (weight == null && height == null) { toast('Inserisci almeno peso o altezza'); return; }
-        if (weight != null && (weight <= 0 || weight > 30)) { toast('Peso non plausibile'); return; }
-        if (height != null && (height <= 0 || height > 120)) { toast('Altezza non plausibile'); return; }
-        const when = fromLocalInput($('#misuraWhen').value);
-        const note = $('#misuraNote').value.trim();
-        if (editingId) {
-          updateEvent(editingId, { when: when.toISOString(), weightKg: weight, heightCm: height, note: note });
-          editingId = null;
-          toast('Misura aggiornata ✏️');
-        } else {
-          addEvent({ type: 'misura', when: when.toISOString(), weightKg: weight, heightCm: height, note: note });
-          toast('Misura salvata 📏');
-        }
-        closeModal('#modalMisura');
-      });
-
-      $('#btnStartTimer').addEventListener('click', function () {
-        const side = getRadioValue('#formFeed', 'side');
-        if (!side) { toast('Scegli il seno prima di avviare il timer'); return; }
-        if (timers.poppata && !confirm('Timer poppata già attivo. Vuoi sostituirlo?')) return;
-        timers.poppata = { side: side, startAt: Date.now(), when: new Date().toISOString(), accumulatedMs: 0, runningSince: Date.now() };
-        persistTimers();
-        timerEditType = null;
-        editingId = null;
-        closeModal('#modalFeed');
-        renderAll();
-        updateTimerNotification('poppata');
-        toast('Timer poppata avviato ⏱️');
-      });
-
-      $('#btnStartSonnoTimer').addEventListener('click', function () {
-        if (timers.sonno && !confirm('Timer nanna già attivo. Vuoi sostituirlo?')) return;
-        timers.sonno = { startAt: Date.now(), when: new Date().toISOString(), accumulatedMs: 0, runningSince: Date.now() };
-        persistTimers();
-        timerEditType = null;
-        editingId = null;
-        closeModal('#modalSonno');
-        renderAll();
-        updateTimerNotification('sonno');
-        toast('Timer nanna avviato 😴');
-      });
-
-      $('#btnCsv').addEventListener('click', async function () {
-        if (!events.length) { toast('Nessun dato da esportare'); return; }
-        closeModal('#modalExport');
-        const done = await exportFile('registro-neonato-' + dateStamp() + '.csv', 'text/csv;charset=utf-8', toCSV());
-        if (done) toast('CSV creato 📊');
-      });
-
-      $('#btnJson').addEventListener('click', async function () {
-        if (!events.length) { toast('Nessun dato da esportare'); return; }
-        closeModal('#modalExport');
-        const done = await exportFile('registro-neonato-backup-' + dateStamp() + '.json', 'application/json', toJSON());
-        if (done) toast('Backup JSON creato 💾');
-      });
-
-      $('#btnSync').addEventListener('click', async function () {
-        if (!events.length) { toast('Nessun dato da sincronizzare'); return; }
-        closeModal('#modalExport');
-        const done = await exportFile('registro-neonato-sync.json', 'application/json', toJSON());
-        if (done) toast('File sync salvato ☁️');
-      });
-
-      $('#importFile').addEventListener('change', async function (event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        try {
-          const text = await file.text();
-          const data = JSON.parse(text);
-          const imported = Array.isArray(data) ? data : (Array.isArray(data.events) ? data.events : null);
-          if (!imported) throw new Error('Formato JSON non riconosciuto');
-          const added = importEvents(imported);
-          closeModal('#modalExport');
-          toast(added ? added + ' nuovi eventi importati 💾' : 'Nessun nuovo evento trovato');
-        } catch (error) { console.error(error); toast('File JSON non valido'); }
-        finally { event.target.value = ''; }
-      });
-
-      $('#btnSaveSettings').addEventListener('click', function () {
-        settings.name = $('#setName').value.trim();
-        settings.remindHours = Math.max(0, Number($('#setRemindHours').value) || 0);
-        settings.autoBackup = $('#setAutoBackup').checked;
-        saveSettings();
-        closeModal('#modalSettings');
-        renderTitle();
-        rescheduleReminder();
-        scheduleAutoBackup();
-        toast('Impostazioni salvate ⚙️');
-      });
-
-      $('#btnNotifPerm').addEventListener('click', async function () {
-        if (!isNativePlatform()) { toast('Disponibile solo nell\'APK'); return; }
-        const LN = getLN();
-        if (!LN) { toast('Plugin non disponibile'); return; }
-        try {
-          const res = await LN.requestPermissions();
-          toast(res.display === 'granted' ? 'Permessi notifiche ok 🔔' : 'Permessi negati');
-        } catch (error) { toast('Errore permessi'); }
-      });
-    }
-
-    events = loadEvents();
-    timers = loadTimers();
-
-    initTheme();
-    bindUi();
-    renderAll();
-    updateFilterChips();
-    initNotifications().then(syncTimerNotifications);
-
-    if (!storageOk) $('#storageWarning').classList.remove('hidden');
-
-    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeAllModals(); });
-
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) stopClock();
-      else {
-        renderTopDate();
-        renderSummary();
-        renderTimers();
-        rescheduleReminder();
-        syncTimerNotifications();
+    $('#btnDelete').addEventListener('click', function () {
+      if (!editingId) return;
+      if (confirm('Eliminare questo biberon?')) {
+        ref.child(editingId).remove();
+        closeForm();
+        toast('Eliminato 🗑️');
       }
     });
 
-    setInterval(function () {
-      if (!document.hidden) { renderTopDate(); renderSummary(); }
-    }, 60000);
+    renderTop();
+    buildQuick();
+    buildWho();
+    render();
+    setInterval(renderTop, 60000);
   </script>
 </body>
 </html>
