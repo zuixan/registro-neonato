@@ -24,7 +24,7 @@
       background: var(--bg); color: var(--text); min-height: 100dvh;
       -webkit-font-smoothing: antialiased; touch-action: manipulation;
     }
-    button, input { font: inherit; color: inherit; }
+    button, input, textarea { font: inherit; color: inherit; }
     button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
     .muted { color: var(--muted); }
     .hidden { display: none !important; }
@@ -39,10 +39,18 @@
     .topbar p { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
     .topbar-btns { display: flex; align-items: center; gap: 8px; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 16px; }
+    .icon-btn:disabled { opacity: .35; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #d94a5f; flex: 0 0 auto; }
     .dot.on { background: #3ecf8e; }
 
     main { max-width: 620px; margin: 0 auto; padding: 14px 16px 110px; display: grid; gap: 12px; }
+
+    .daybar { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .day-label {
+      border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+      padding: 9px 18px; font-weight: 900; font-size: 14px; box-shadow: var(--shadow);
+    }
+    .hidden-pick { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
 
     .total {
       border: 1px solid var(--line); border-radius: 22px; padding: 16px;
@@ -56,11 +64,11 @@
     .row-wrap { position: relative; overflow: hidden; border-radius: 18px; }
     .sw-bg {
       position: absolute; inset: 0; z-index: 0; opacity: 0;
-      background: #d94a5f; color: #fff; border-radius: 18px;
+      color: #fff; border-radius: 18px;
       display: flex; align-items: center; font-size: 14px; font-weight: 900;
     }
-    .sw-left { justify-content: flex-start; padding-left: 18px; }
-    .sw-right { justify-content: flex-end; padding-right: 18px; }
+    .sw-left { justify-content: flex-start; padding-left: 18px; background: var(--accent); }
+    .sw-right { justify-content: flex-end; padding-right: 18px; background: #d94a5f; }
     .sw-bg .ico { font-size: 20px; margin: 0 8px; }
     .row {
       position: relative; z-index: 1; margin: 0;
@@ -73,6 +81,7 @@
     .row .info { flex: 1; min-width: 0; }
     .row .ml { font-size: 17px; font-weight: 900; }
     .row .time { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .row .note { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; overflow-wrap: anywhere; }
     .empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 20px; font-weight: 700; }
 
     .ver { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; }
@@ -100,6 +109,10 @@
     input[type="number"], input[type="datetime-local"] {
       width: 100%; border: 1px solid var(--line); background: var(--bg);
       border-radius: 14px; padding: 12px 14px; font-size: 16px;
+    }
+    textarea {
+      width: 100%; border: 1px solid var(--line); background: var(--bg);
+      border-radius: 14px; padding: 12px 14px; font-size: 15px; min-height: 64px; resize: vertical;
     }
     .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
@@ -141,9 +154,15 @@
   </header>
 
   <main id="viewBiberon">
+    <section class="daybar">
+      <button id="dayPrev" class="icon-btn" type="button" aria-label="Giorno precedente">‹</button>
+      <button id="dayLabel" class="day-label" type="button">Oggi</button>
+      <button id="dayNext" class="icon-btn" type="button" aria-label="Giorno successivo">›</button>
+      <input id="dayPick" class="hidden-pick" type="date">
+    </section>
     <section class="total">
       <strong id="totMl">0 ml</strong>
-      <small id="totCount">oggi · 0 biberon</small>
+      <small id="totCount">0 biberon</small>
     </section>
     <section id="list" class="list"></section>
     <p class="ver" id="verLabel"></p>
@@ -178,6 +197,10 @@
         <span class="field-label">Quando</span>
         <input id="fWhen" type="datetime-local">
       </label>
+      <label class="field">
+        <span class="field-label">Note</span>
+        <textarea id="fNote" maxlength="300" placeholder="Es. ha lasciato 20 ml, latte nuovo…"></textarea>
+      </label>
       <div class="btn-row">
         <button class="btn btn-ghost" type="button" data-close>Annulla</button>
         <button id="btnSave" class="btn btn-primary" type="button">💾 Salva</button>
@@ -203,6 +226,10 @@
       <label class="field">
         <span class="field-label">Quando</span>
         <input id="fGWhen" type="datetime-local">
+      </label>
+      <label class="field">
+        <span class="field-label">Note</span>
+        <textarea id="fGNote" maxlength="300" placeholder="Es. dal pediatra, a casa…"></textarea>
       </label>
       <div class="btn-row">
         <button class="btn btn-ghost" type="button" data-close>Annulla</button>
@@ -237,6 +264,7 @@
     var editingId = null, editingGId = null;
     var selWho = WHO[0].id;
     var view = 'bib';
+    var dayOffset = 0;
     var themeMode = (function () { try { return localStorage.getItem('biberon.theme') || 'auto'; } catch (e) { return 'auto'; } })();
     var toastT = null, suppressClick = false;
 
@@ -248,7 +276,9 @@
       clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 2200);
     }
     function whoMeta(id) { for (var i = 0; i < WHO.length; i++) if (WHO[i].id === id) return WHO[i]; return WHO[0]; }
-    function dayStart(ts) { var d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+    function dayStartOf(ts) { var d = new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+    function selDayStart() { var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + dayOffset); return d.getTime(); }
+    function selDayEnd() { var d = new Date(selDayStart()); d.setDate(d.getDate() + 1); return d.getTime(); }
     function toLocalInput(ts) { var d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
     function fmtDec(n) { return String(n).replace('.', ','); }
     function parseDec(v) { if (v == null || String(v).trim() === '') return null; var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
@@ -290,32 +320,54 @@
       $('#verLabel').textContent = 'v' + (APP_VERSION.indexOf('__') === 0 ? 'dev' : APP_VERSION);
     }
 
+    // ===== GIORNI =====
+    function dayLabelText() {
+      if (dayOffset === 0) return 'Oggi';
+      if (dayOffset === -1) return 'Ieri';
+      var d = new Date(selDayStart());
+      return d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    function renderDaybar() {
+      $('#dayLabel').textContent = dayLabelText();
+      $('#dayNext').disabled = dayOffset >= 0;
+    }
+    $('#dayPrev').addEventListener('click', function () { dayOffset--; renderDaybar(); renderBib(); });
+    $('#dayNext').addEventListener('click', function () { if (dayOffset < 0) { dayOffset++; renderDaybar(); renderBib(); } });
+    $('#dayLabel').addEventListener('click', function () { $('#dayPick').showPicker ? $('#dayPick').showPicker() : $('#dayPick').click(); });
+    $('#dayPick').addEventListener('change', function () {
+      var v = $('#dayPick').value;
+      if (!v) return;
+      var picked = dayStartOf(new Date(v + 'T12:00').getTime());
+      dayOffset = Math.round((picked - dayStartOf(Date.now())) / 86400000);
+      renderDaybar(); renderBib();
+    });
+
     // ===== RENDER BIBERON =====
     function renderBib() {
-      var today = dayStart(Date.now());
+      var s = selDayStart(), e = selDayEnd();
       var list = Object.keys(items).map(function (k) { var o = items[k]; o.id = k; return o; })
-        .filter(function (o) { return o && o.when; })
+        .filter(function (o) { return o && o.when && o.when >= s && o.when < e; })
         .sort(function (a, b) { return b.when - a.when; });
-      var todayList = list.filter(function (o) { return o.when >= today; });
-      var tot = todayList.reduce(function (s, o) { return s + (Number(o.ml) || 0); }, 0);
+      var tot = list.reduce(function (sum, o) { return sum + (Number(o.ml) || 0); }, 0);
       $('#totMl').textContent = tot + ' ml';
-      $('#totCount').textContent = 'oggi · ' + todayList.length + ' biberon';
+      $('#totCount').textContent = list.length + (list.length === 1 ? ' biberon' : ' biberon') + (dayOffset === 0 ? ' oggi' : '');
 
       var box = $('#list');
-      if (!todayList.length) {
-        box.innerHTML = '<div class="empty">👶 Nessun biberon oggi.<br>Tocca "+ Biberon" per iniziare.</div>';
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">👶 Nessun biberon in questo giorno.</div>';
         return;
       }
-      box.innerHTML = todayList.map(function (o) {
+      box.innerHTML = list.map(function (o) {
         var w = whoMeta(o.who); var d = new Date(o.when);
         return '<div class="row-wrap">' +
-          '<div class="sw-bg sw-left"><span class="ico">🗑️</span>Elimina</div>' +
+          '<div class="sw-bg sw-left"><span class="ico">✏️</span>Modifica</div>' +
           '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
           '<div class="row" data-id="' + esc(o.id) + '" data-kind="bib">' +
             '<span class="who">' + w.emoji + '</span>' +
             '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
-            '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span></span>' +
-          '</div></div>';
+            '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span>' +
+            (o.note ? '<span class="note">📝 ' + esc(o.note) + '</span>' : '') +
+          '</span></div></div>';
       }).join('');
     }
 
@@ -345,17 +397,16 @@
         if (o.kg != null) p.push(fmtDec(o.kg) + ' kg');
         if (o.cm != null) p.push(fmtDec(o.cm) + ' cm');
         return '<div class="row-wrap">' +
-          '<div class="sw-bg sw-left"><span class="ico">🗑️</span>Elimina</div>' +
+          '<div class="sw-bg sw-left"><span class="ico">✏️</span>Modifica</div>' +
           '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
           '<div class="row" data-id="' + esc(o.id) + '" data-kind="mis">' +
             '<span class="who">📏</span>' +
             '<span class="info"><span class="ml">' + esc(p.join(' · ')) + '</span><br>' +
-            '<span class="time">' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></span>' +
-          '</div></div>';
+            '<span class="time">' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span>' +
+            (o.note ? '<span class="note">📝 ' + esc(o.note) + '</span>' : '') +
+          '</span></div></div>';
       }).join('');
     }
-
-    function renderAll() { renderBib(); renderGrowth(); }
 
     refBib.on('value', function (snap) { items = snap.val() || {}; renderBib(); });
     refMis.on('value', function (snap) { measures = snap.val() || {}; renderGrowth(); });
@@ -381,9 +432,11 @@
         $('#fMl').value = o.ml || '';
         selWho = o.who || WHO[0].id;
         $('#fWhen').value = toLocalInput(o.when);
+        $('#fNote').value = o.note || '';
       } else {
         $('#fMl').value = ''; selWho = WHO[0].id;
         $('#fWhen').value = toLocalInput(Date.now());
+        $('#fNote').value = '';
       }
       buildWho();
       $('#modalForm').classList.add('open');
@@ -400,9 +453,11 @@
         $('#fKg').value = o.kg != null ? fmtDec(o.kg) : '';
         $('#fCm').value = o.cm != null ? fmtDec(o.cm) : '';
         $('#fGWhen').value = toLocalInput(o.when);
+        $('#fGNote').value = o.note || '';
       } else {
         $('#fKg').value = ''; $('#fCm').value = '';
         $('#fGWhen').value = toLocalInput(Date.now());
+        $('#fGNote').value = '';
       }
       $('#modalGrowth').classList.add('open');
     }
@@ -440,7 +495,7 @@
       if (!ml || ml <= 0) { toast('Inserisci i ml'); return; }
       var when = new Date($('#fWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
-      var data = { ml: ml, who: selWho, when: when };
+      var data = { ml: ml, who: selWho, when: when, note: $('#fNote').value.trim() };
       if (editingId) refBib.child(editingId).update(data); else refBib.push(data);
       closeForm();
       toast('Salvato 🍼');
@@ -456,7 +511,7 @@
       if (kg == null && cm == null) { toast('Inserisci peso o altezza'); return; }
       var when = new Date($('#fGWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
-      var data = { kg: kg, cm: cm, when: when };
+      var data = { kg: kg, cm: cm, when: when, note: $('#fGNote').value.trim() };
       if (editingGId) refMis.child(editingGId).update(data); else refMis.push(data);
       closeGForm();
       toast('Misura salvata 📏');
@@ -466,7 +521,7 @@
       if (confirm('Eliminare questa misura?')) { refMis.child(editingGId).remove(); closeGForm(); toast('Eliminato 🗑️'); }
     });
 
-    // ===== SWIPE BIDIREZIONALE =====
+    // ===== SWIPE: destra = modifica, sinistra = elimina =====
     (function () {
       var TH = 90;
       var row = null, wrap = null, startX = 0, curX = 0;
@@ -503,28 +558,40 @@
         suppressClick = Math.abs(dx) > 10;
         setTimeout(function () { suppressClick = false; }, 350);
 
-        if (Math.abs(dx) >= TH) {
+        var reset = function () {
+          theRow.style.transform = ''; theRow.style.transition = '';
+          var bL = theWrap.querySelector('.sw-left'), bR = theWrap.querySelector('.sw-right');
+          if (bL) bL.style.opacity = 0; if (bR) bR.style.opacity = 0;
+        };
+
+        if (dx >= TH) {
+          // swipe destra: modifica
+          theRow.style.transition = 'transform .2s ease';
+          theRow.style.transform = 'translateX(120%)';
+          setTimeout(function () {
+            reset();
+            if (kind === 'mis') openGForm(id); else openForm(id);
+          }, 180);
+        } else if (dx <= -TH) {
+          // swipe sinistra: elimina
           theRow.style.transition = 'transform .25s ease';
-          theRow.style.transform = dx > 0 ? 'translateX(120%)' : 'translateX(-120%)';
+          theRow.style.transform = 'translateX(-120%)';
           setTimeout(function () {
             if (confirm('Eliminare questo elemento?')) {
               if (kind === 'mis') refMis.child(id).remove(); else refBib.child(id).remove();
               toast('Eliminato 🗑️');
             }
-            theRow.style.transform = ''; theRow.style.transition = '';
-            var bL = theWrap.querySelector('.sw-left'), bR = theWrap.querySelector('.sw-right');
-            if (bL) bL.style.opacity = 0; if (bR) bR.style.opacity = 0;
+            reset();
           }, 220);
         } else {
-          theRow.style.transform = '';
-          var bL2 = theWrap.querySelector('.sw-left'), bR2 = theWrap.querySelector('.sw-right');
-          if (bL2) bL2.style.opacity = 0; if (bR2) bR2.style.opacity = 0;
+          reset();
         }
         row = null; wrap = null;
       });
     })();
 
     renderTop();
+    renderDaybar();
     buildQuick();
     buildWho();
     applyTheme();
