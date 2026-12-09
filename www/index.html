@@ -113,6 +113,17 @@
       pointer-events: none; transition: opacity .2s; text-align: center;
     }
     .toast.show { opacity: 1; }
+    .row-wrap { position: relative; overflow: hidden; border-radius: 18px; }
+    .row-swipe-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background: #d94a5f; color: #fff;
+      display: flex; align-items: center; justify-content: flex-start;
+      padding-left: 18px; font-size: 14px; font-weight: 900;
+      border-radius: 18px;
+    }
+    .row-swipe-bg .ico { font-size: 22px; margin-right: 8px; }
+    .list .row { position: relative; z-index: 1; margin: 0; border-radius: 18px; transition: transform .15s ease; }
+    .list .row.swiping { transition: none; }
   </style>
 </head>
 <body>
@@ -169,7 +180,7 @@
     // ===== CONFIGURAZIONE =====
     var FIREBASE_DB_URL = 'https://registro-biberon-default-rtdb.europe-west1.firebasedatabase.app';
     var FAMILY_NODE = 'nido-8f3k2q';                 // "cartella di famiglia" (deve coincidere con le Regole)
-    var QUICK_ML = [35, 70, 105, 140, 175, 210];     // quantità EFFETTIVE (acqua + polvere): personalizzale qui
+    var QUICK_ML = [30, 60, 90, 120, 150, 180, 210, 240, 270, 300];     // quantità EFFETTIVE (acqua + polvere): personalizzale qui
     var WHO = [
       { id: 'mamma', label: 'Mamma', emoji: '👩' },
       { id: 'papa',  label: 'Papà',  emoji: '👨' }
@@ -224,10 +235,13 @@
       box.innerHTML = todayList.map(function (o) {
         var w = whoMeta(o.who);
         var d = new Date(o.when);
-        return '<div class="row" data-id="' + esc(o.id) + '">' +
-          '<span class="who">' + w.emoji + '</span>' +
-          '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
-          '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span></span>' +
+        return '<div class="row-wrap">' +
+          '<div class="row-swipe-bg"><span class="ico">🗑️</span>Elimina</div>' +
+          '<div class="row" data-id="' + esc(o.id) + '">' +
+            '<span class="who">' + w.emoji + '</span>' +
+            '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
+            '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span></span>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
@@ -310,6 +324,57 @@
       }
     });
 
+    // ===== SWIPE TO DELETE =====
+    (function () {
+      var SWIPE_THRESHOLD = 90; // px necessari per confermare eliminazione
+      var row = null, startX = 0, currentX = 0, swiping = false;
+
+      $('#list').addEventListener('touchstart', function (e) {
+        var target = e.target.closest('.row');
+        if (!target) return;
+        row = target;
+        startX = e.touches[0].clientX;
+        currentX = startX;
+        swiping = false;
+        row.classList.add('swiping');
+      }, { passive: true });
+
+      $('#list').addEventListener('touchmove', function (e) {
+        if (!row) return;
+        currentX = e.touches[0].clientX;
+        var dx = currentX - startX;
+        if (dx < 0) dx = 0; // swipe solo verso destra
+        if (dx > 5) swiping = true;
+        row.style.transform = 'translateX(' + Math.min(dx, 220) + 'px)';
+        if (swiping) e.preventDefault();
+      }, { passive: false });
+
+      $('#list').addEventListener('touchend', function (e) {
+        if (!row) return;
+        var dx = currentX - startX;
+        var id = row.getAttribute('data-id');
+        var theRow = row;
+        row.classList.remove('swiping');
+
+        if (dx >= SWIPE_THRESHOLD) {
+          // Animazione di uscita + eliminazione
+          theRow.style.transform = 'translateX(120%)';
+          theRow.style.transition = 'transform .25s ease';
+          setTimeout(function () {
+            if (confirm('Eliminare questo biberon?')) {
+              ref.child(id).remove();
+              toast('Eliminato 🗑️');
+            }
+            theRow.style.transform = '';
+            theRow.style.transition = '';
+          }, 220);
+        } else {
+          theRow.style.transform = '';
+        }
+        row = null;
+        swiping = false;
+      });
+    })();
     renderTop();
     buildQuick();
     buildWho();
