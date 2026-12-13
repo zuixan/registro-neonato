@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#fff7f2">
-  <title>Biberon</title>
+  <title>Aaron</title>
   <style>
     :root {
       --bg: #fff7f2; --card: #ffffff; --text: #3b2b35; --muted: #8d7886;
@@ -59,6 +59,17 @@
     }
     .total strong { display: block; font-size: 34px; letter-spacing: -.05em; }
     .total small { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
+
+    .routine { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rout {
+      border: 1px solid var(--line); background: var(--card); border-radius: 18px;
+      padding: 12px 14px; text-align: left; box-shadow: var(--shadow);
+      font-weight: 900; font-size: 14px; line-height: 1.2;
+    }
+    .rout .big { display: block; font-size: 22px; margin-bottom: 4px; }
+    .rout .st { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .rout.done .st { color: #3ecf8e; }
+    .rout.warn .st { color: #d94a5f; }
 
     .list { display: grid; gap: 8px; }
     .row-wrap { position: relative; overflow: hidden; border-radius: 18px; }
@@ -123,6 +134,7 @@
     .who-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .who-btn { padding: 13px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); font-weight: 900; font-size: 15px; }
     .who-btn.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .flat-btn { width: 100%; }
 
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
     .btn { border: 0; border-radius: 16px; min-height: 50px; padding: 13px; font-weight: 900; }
@@ -164,6 +176,10 @@
       <strong id="totMl">0 ml</strong>
       <small id="totCount">0 biberon</small>
     </section>
+    <section class="routine">
+      <button id="vitdBtn" class="rout" type="button"><span class="big">💊</span>Vit. D<span class="st">…</span></button>
+      <button id="sterBtn" class="rout" type="button"><span class="big">🧼</span>Sterilizzazione<span class="st">…</span></button>
+    </section>
     <section id="list" class="list"></section>
     <p class="ver" id="verLabel"></p>
   </main>
@@ -192,6 +208,10 @@
       <div class="field">
         <span class="field-label">Chi l'ha dato</span>
         <div class="who-row" id="whoRow"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Integrazioni</span>
+        <button id="flatBtn" class="who-btn flat-btn" type="button">🫧 Flatulex</button>
       </div>
       <label class="field">
         <span class="field-label">Quando</span>
@@ -259,10 +279,11 @@
     var db = firebase.database();
     var refBib = db.ref(FAMILY_NODE + '/biberon');
     var refMis = db.ref(FAMILY_NODE + '/misure');
+    var refExt = db.ref(FAMILY_NODE + '/extra');
 
-    var items = {}, measures = {};
+    var items = {}, measures = {}, extras = {};
     var editingId = null, editingGId = null;
-    var selWho = WHO[0].id;
+    var selWho = WHO[0].id, selFlat = false;
     var view = 'bib';
     var dayOffset = 0;
     var themeMode = (function () { try { return localStorage.getItem('biberon.theme') || 'auto'; } catch (e) { return 'auto'; } })();
@@ -280,8 +301,25 @@
     function selDayStart() { var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + dayOffset); return d.getTime(); }
     function selDayEnd() { var d = new Date(selDayStart()); d.setDate(d.getDate() + 1); return d.getTime(); }
     function toLocalInput(ts) { var d = new Date(ts); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
+    function fmtTime(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
     function fmtDec(n) { return String(n).replace('.', ','); }
     function parseDec(v) { if (v == null || String(v).trim() === '') return null; var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
+    function fmtDur(ms) {
+      var min = Math.round(ms / 60000);
+      if (min < 60) return min + 'm';
+      var h = Math.floor(min / 60), m = min % 60;
+      return h + 'h' + (m ? ' ' + m + 'm' : '');
+    }
+    function fmtAgo(ts) {
+      var ms = Date.now() - ts;
+      if (ms < 60000) return 'adesso';
+      var min = Math.floor(ms / 60000);
+      if (min < 60) return min + 'm fa';
+      var h = Math.floor(min / 60);
+      if (h < 24) return h + 'h fa';
+      var g = Math.floor(h / 24);
+      return g + 'g fa';
+    }
 
     // ===== TEMA =====
     function applyTheme() {
@@ -342,15 +380,68 @@
       renderDaybar(); renderBib();
     });
 
+    // ===== ROUTINE (Vit. D + Sterilizzazione) =====
+    function lastExtra(type) {
+      var best = null, bid = null;
+      Object.keys(extras).forEach(function (k) {
+        var o = extras[k];
+        if (o && o.type === type && o.when && (!best || o.when > best.when)) { best = o; bid = k; }
+      });
+      return best ? { o: best, id: bid } : null;
+    }
+    function renderRoutine() {
+      var vb = $('#vitdBtn');
+      var v = lastExtra('vitd');
+      if (v && v.o.when >= dayStartOf(Date.now())) {
+        vb.classList.add('done'); vb.classList.remove('warn');
+        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">data alle ' + fmtTime(v.o.when) + ' ✓</span>';
+        vb.setAttribute('data-done', '1'); vb.setAttribute('data-id', v.id);
+      } else {
+        vb.classList.remove('done', 'warn');
+        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">non data oggi</span>';
+        vb.removeAttribute('data-done'); vb.removeAttribute('data-id');
+      }
+      var sb = $('#sterBtn');
+      var s = lastExtra('steril');
+      if (s) {
+        var hrs = (Date.now() - s.o.when) / 3600000;
+        sb.classList.toggle('warn', hrs > 48);
+        sb.classList.remove('done');
+        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">' + fmtAgo(s.o.when) + (hrs > 48 ? ' ⚠️' : '') + '</span>';
+      } else {
+        sb.classList.remove('done', 'warn');
+        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">mai registrata</span>';
+      }
+    }
+    $('#vitdBtn').addEventListener('click', function () {
+      if (this.getAttribute('data-done')) {
+        var id = this.getAttribute('data-id');
+        if (confirm('Rimuovere la Vit. D segnata oggi?')) refExt.child(id).remove();
+      } else {
+        refExt.push({ type: 'vitd', when: Date.now() });
+        toast('Vit. D segnata 💊');
+      }
+    });
+    $('#sterBtn').addEventListener('click', function () {
+      refExt.push({ type: 'steril', when: Date.now() });
+      toast('Sterilizzazione segnata 🧼');
+    });
+
     // ===== RENDER BIBERON =====
-    function renderBib() {
-      var s = selDayStart(), e = selDayEnd();
-      var list = Object.keys(items).map(function (k) { var o = items[k]; o.id = k; return o; })
-        .filter(function (o) { return o && o.when && o.when >= s && o.when < e; })
+    function globalList() {
+      return Object.keys(items).map(function (k) { var o = items[k]; o.id = k; return o; })
+        .filter(function (o) { return o && o.when; })
         .sort(function (a, b) { return b.when - a.when; });
+    }
+    function renderBib() {
+      var all = globalList();
+      var s = selDayStart(), e = selDayEnd();
+      var list = all.filter(function (o) { return o.when >= s && o.when < e; });
       var tot = list.reduce(function (sum, o) { return sum + (Number(o.ml) || 0); }, 0);
       $('#totMl').textContent = tot + ' ml';
-      $('#totCount').textContent = list.length + (list.length === 1 ? ' biberon' : ' biberon') + (dayOffset === 0 ? ' oggi' : '');
+      var sub = list.length + (list.length === 1 ? ' biberon' : ' biberon') + (dayOffset === 0 ? ' oggi' : '');
+      if (dayOffset === 0 && all.length) sub += ' · ultimo ' + fmtAgo(all[0].when);
+      $('#totCount').textContent = sub;
 
       var box = $('#list');
       if (!list.length) {
@@ -358,14 +449,17 @@
         return;
       }
       box.innerHTML = list.map(function (o) {
+        var idx = all.indexOf(o);
+        var prev = idx >= 0 && idx + 1 < all.length ? all[idx + 1] : null;
+        var gap = prev ? ' · ⏳ ' + fmtDur(o.when - prev.when) + ' dal precedente' : '';
         var w = whoMeta(o.who); var d = new Date(o.when);
         return '<div class="row-wrap">' +
           '<div class="sw-bg sw-left"><span class="ico">✏️</span>Modifica</div>' +
           '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
           '<div class="row" data-id="' + esc(o.id) + '" data-kind="bib">' +
             '<span class="who">' + w.emoji + '</span>' +
-            '<span class="info"><span class="ml">' + esc(o.ml) + ' ml</span><br>' +
-            '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + '</span>' +
+            '<span class="info"><span class="ml">' + esc(o.ml) + ' ml' + (o.flat ? ' 🫧' : '') + '</span><br>' +
+            '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + gap + '</span>' +
             (o.note ? '<span class="note">📝 ' + esc(o.note) + '</span>' : '') +
           '</span></div></div>';
       }).join('');
@@ -410,6 +504,7 @@
 
     refBib.on('value', function (snap) { items = snap.val() || {}; renderBib(); });
     refMis.on('value', function (snap) { measures = snap.val() || {}; renderGrowth(); });
+    refExt.on('value', function (snap) { extras = snap.val() || {}; renderRoutine(); });
     db.ref('.info/connected').on('value', function (snap) { $('#connDot').classList.toggle('on', snap.val() === true); });
 
     // ===== FORM BIBERON =====
@@ -423,6 +518,7 @@
         return '<button class="who-btn' + (w.id === selWho ? ' sel' : '') + '" type="button" data-who="' + w.id + '">' + w.emoji + ' ' + w.label + '</button>';
       }).join('');
     }
+    function updateFlat() { $('#flatBtn').classList.toggle('sel', selFlat); }
     function openForm(id) {
       editingId = id || null;
       $('#formTitle').textContent = id ? '✏️ Modifica biberon' : '🍼 Nuovo biberon';
@@ -431,14 +527,15 @@
         var o = items[id];
         $('#fMl').value = o.ml || '';
         selWho = o.who || WHO[0].id;
+        selFlat = !!o.flat;
         $('#fWhen').value = toLocalInput(o.when);
         $('#fNote').value = o.note || '';
       } else {
-        $('#fMl').value = ''; selWho = WHO[0].id;
+        $('#fMl').value = ''; selWho = WHO[0].id; selFlat = false;
         $('#fWhen').value = toLocalInput(Date.now());
         $('#fNote').value = '';
       }
-      buildWho();
+      buildWho(); updateFlat();
       $('#modalForm').classList.add('open');
     }
     function closeForm() { $('#modalForm').classList.remove('open'); editingId = null; }
@@ -475,6 +572,7 @@
       var b = e.target.closest('[data-who]'); if (!b) return;
       selWho = b.getAttribute('data-who'); buildWho();
     });
+    $('#flatBtn').addEventListener('click', function () { selFlat = !selFlat; updateFlat(); });
     $('#list').addEventListener('click', function (e) {
       if (suppressClick) return;
       var row = e.target.closest('[data-id]'); if (!row) return;
@@ -495,7 +593,7 @@
       if (!ml || ml <= 0) { toast('Inserisci i ml'); return; }
       var when = new Date($('#fWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
-      var data = { ml: ml, who: selWho, when: when, note: $('#fNote').value.trim() };
+      var data = { ml: ml, who: selWho, when: when, note: $('#fNote').value.trim(), flat: selFlat ? true : null };
       if (editingId) refBib.child(editingId).update(data); else refBib.push(data);
       closeForm();
       toast('Salvato 🍼');
@@ -565,15 +663,10 @@
         };
 
         if (dx >= TH) {
-          // swipe destra: modifica
           theRow.style.transition = 'transform .2s ease';
           theRow.style.transform = 'translateX(120%)';
-          setTimeout(function () {
-            reset();
-            if (kind === 'mis') openGForm(id); else openForm(id);
-          }, 180);
+          setTimeout(function () { reset(); if (kind === 'mis') openGForm(id); else openForm(id); }, 180);
         } else if (dx <= -TH) {
-          // swipe sinistra: elimina
           theRow.style.transition = 'transform .25s ease';
           theRow.style.transform = 'translateX(-120%)';
           setTimeout(function () {
