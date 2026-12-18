@@ -29,6 +29,15 @@
     .muted { color: var(--muted); }
     .hidden { display: none !important; }
 
+    .ptr {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      padding: calc(env(safe-area-inset-top) + 6px) 0 6px;
+      text-align: center; font-size: 12px; font-weight: 900; color: var(--muted);
+      background: var(--bg); transform: translateY(-100%); transition: transform .15s ease;
+    }
+    .ptr.show { transform: translateY(0); }
+    .ptr.ready { color: var(--accent); }
+
     .topbar {
       position: sticky; top: 0; z-index: 20;
       display: flex; align-items: center; justify-content: space-between;
@@ -66,6 +75,7 @@
       padding: 12px 14px; text-align: left; box-shadow: var(--shadow);
       font-weight: 900; font-size: 14px; line-height: 1.2;
     }
+    .rout.wide { grid-column: 1 / -1; }
     .rout .big { display: block; font-size: 22px; margin-bottom: 4px; }
     .rout .st { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
     .rout.done .st { color: #3ecf8e; }
@@ -91,6 +101,7 @@
     .row .who { font-size: 22px; flex: 0 0 auto; }
     .row .info { flex: 1; min-width: 0; }
     .row .ml { font-size: 17px; font-weight: 900; }
+    .row .real { font-size: 12px; color: var(--muted); font-weight: 800; }
     .row .time { font-size: 12px; font-weight: 700; color: var(--muted); }
     .row .note { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; overflow-wrap: anywhere; }
     .empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 20px; font-weight: 700; }
@@ -153,6 +164,8 @@
   </style>
 </head>
 <body>
+  <div id="ptr" class="ptr">⬇️ Trascina per aggiornare</div>
+
   <header class="topbar">
     <div>
       <h1 id="appTitle">🍼 Biberon</h1>
@@ -179,6 +192,7 @@
     <section class="routine">
       <button id="vitdBtn" class="rout" type="button"><span class="big">💊</span>Vit. D<span class="st">…</span></button>
       <button id="sterBtn" class="rout" type="button"><span class="big">🧼</span>Sterilizzazione<span class="st">…</span></button>
+      <button id="supBtn" class="rout wide" type="button"><span class="big">🌡️</span>Supposta Dafalgan<span class="st">…</span></button>
     </section>
     <section id="list" class="list"></section>
     <p class="ver" id="verLabel"></p>
@@ -259,6 +273,24 @@
     </div>
   </div>
 
+  <div id="modalRoutine" class="modal">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3 id="rTitle">Registra</h3>
+        <button class="icon-btn" type="button" data-close>✕</button>
+      </div>
+      <label class="field">
+        <span class="field-label">Quando</span>
+        <input id="rWhen" type="datetime-local">
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-ghost" type="button" data-close>Annulla</button>
+        <button id="btnSaveR" class="btn btn-primary" type="button">💾 Salva</button>
+      </div>
+      <button id="btnRemoveLast" class="btn btn-danger btn-wide" type="button" style="display:none;">🗑️ Rimuovi ultima del giorno</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -268,6 +300,8 @@
     var FIREBASE_DB_URL = 'https://registro-biberon-default-rtdb.europe-west1.firebasedatabase.app';
     var FAMILY_NODE = 'nido-8f3k2q';
     var QUICK_ML = [60, 90, 120, 150, 180, 210, 240, 270, 300];
+    // Conversione acqua -> ml reali col mix polvere (dati Aptamil). Correggi qui se serve.
+    var ML_REAL = { 60:70, 90:100, 120:130, 150:170, 180:200, 210:230, 240:260, 270:290, 300:320 };
     var WHO = [
       { id: 'mamma', label: 'Mamma', emoji: '👩' },
       { id: 'papa',  label: 'Papà',  emoji: '👨' }
@@ -282,7 +316,7 @@
     var refExt = db.ref(FAMILY_NODE + '/extra');
 
     var items = {}, measures = {}, extras = {};
-    var editingId = null, editingGId = null;
+    var editingId = null, editingGId = null, routineType = null;
     var selWho = WHO[0].id, selFlat = false;
     var view = 'bib';
     var dayOffset = 0;
@@ -304,6 +338,7 @@
     function fmtTime(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
     function fmtDec(n) { return String(n).replace('.', ','); }
     function parseDec(v) { if (v == null || String(v).trim() === '') return null; var n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
+    function realMlOf(o) { if (o.realMl != null) return o.realMl; return (ML_REAL[o.ml] != null ? ML_REAL[o.ml] : o.ml); }
     function fmtDur(ms) {
       var min = Math.round(ms / 60000);
       if (min < 60) return min + 'm';
@@ -315,10 +350,10 @@
       if (ms < 60000) return 'adesso';
       var min = Math.floor(ms / 60000);
       if (min < 60) return min + 'm fa';
-      var h = Math.floor(min / 60);
-      if (h < 24) return h + 'h fa';
-      var g = Math.floor(h / 24);
-      return g + 'g fa';
+      var h = Math.floor(min / 60), m = min % 60;
+      if (h < 24) return h + 'h' + (m ? ' ' + m + 'm' : '') + ' fa';
+      var g = Math.floor(h / 24), rh = h % 24;
+      return g + 'g' + (rh ? ' ' + rh + 'h' : '') + ' fa';
     }
 
     // ===== TEMA =====
@@ -355,7 +390,9 @@
     function renderTop() {
       var t = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
       $('#topDate').textContent = t.charAt(0).toUpperCase() + t.slice(1);
-      $('#verLabel').textContent = 'v' + (APP_VERSION.indexOf('__') === 0 ? 'dev' : APP_VERSION);
+      var vl = $('#verLabel');
+      if (APP_VERSION.indexOf('__') === 0) { vl.style.display = 'none'; }
+      else { vl.style.display = ''; vl.textContent = 'v' + APP_VERSION; }
     }
 
     // ===== GIORNI =====
@@ -369,62 +406,113 @@
       $('#dayLabel').textContent = dayLabelText();
       $('#dayNext').disabled = dayOffset >= 0;
     }
-    $('#dayPrev').addEventListener('click', function () { dayOffset--; renderDaybar(); renderBib(); });
-    $('#dayNext').addEventListener('click', function () { if (dayOffset < 0) { dayOffset++; renderDaybar(); renderBib(); } });
+    $('#dayPrev').addEventListener('click', function () { dayOffset--; renderDaybar(); renderBib(); renderRoutine(); });
+    $('#dayNext').addEventListener('click', function () { if (dayOffset < 0) { dayOffset++; renderDaybar(); renderBib(); renderRoutine(); } });
     $('#dayLabel').addEventListener('click', function () { $('#dayPick').showPicker ? $('#dayPick').showPicker() : $('#dayPick').click(); });
     $('#dayPick').addEventListener('change', function () {
       var v = $('#dayPick').value;
       if (!v) return;
       var picked = dayStartOf(new Date(v + 'T12:00').getTime());
       dayOffset = Math.round((picked - dayStartOf(Date.now())) / 86400000);
-      renderDaybar(); renderBib();
+      renderDaybar(); renderBib(); renderRoutine();
     });
 
-    // ===== ROUTINE (Vit. D + Sterilizzazione) =====
-    function lastExtra(type) {
-      var best = null, bid = null;
-      Object.keys(extras).forEach(function (k) {
-        var o = extras[k];
-        if (o && o.type === type && o.when && (!best || o.when > best.when)) { best = o; bid = k; }
-      });
-      return best ? { o: best, id: bid } : null;
+    // ===== ROUTINE =====
+    function extrasList(type) {
+      return Object.keys(extras).map(function (k) { var o = extras[k]; o.id = k; return o; })
+        .filter(function (o) { return o && o.type === type && o.when; })
+        .sort(function (a, b) { return a.when - b.when; });
+    }
+    function dayEvents(type) {
+      var s = selDayStart(), e = selDayEnd();
+      return extrasList(type).filter(function (o) { return o.when >= s && o.when < e; });
     }
     function renderRoutine() {
+      // Vit. D (una al giorno)
       var vb = $('#vitdBtn');
-      var v = lastExtra('vitd');
-      if (v && v.o.when >= dayStartOf(Date.now())) {
+      var vEv = dayEvents('vitd');
+      if (vEv.length) {
+        var lv = vEv[vEv.length - 1];
         vb.classList.add('done'); vb.classList.remove('warn');
-        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">data alle ' + fmtTime(v.o.when) + ' ✓</span>';
-        vb.setAttribute('data-done', '1'); vb.setAttribute('data-id', v.id);
+        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">data alle ' + fmtTime(lv.when) + ' ✓</span>';
+        vb.setAttribute('data-done', '1'); vb.setAttribute('data-id', lv.id);
       } else {
         vb.classList.remove('done', 'warn');
-        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">non data oggi</span>';
+        vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">' + (dayOffset === 0 ? 'non data oggi' : 'non data in questo giorno') + '</span>';
         vb.removeAttribute('data-done'); vb.removeAttribute('data-id');
       }
+      // Sterilizzazione (ultima + stato giorno)
       var sb = $('#sterBtn');
-      var s = lastExtra('steril');
-      if (s) {
-        var hrs = (Date.now() - s.o.when) / 3600000;
-        sb.classList.toggle('warn', hrs > 48);
-        sb.classList.remove('done');
-        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">' + fmtAgo(s.o.when) + (hrs > 48 ? ' ⚠️' : '') + '</span>';
+      var sEv = dayEvents('steril');
+      var sAll = extrasList('steril');
+      if (sEv.length) {
+        var ls = sEv[sEv.length - 1];
+        sb.classList.add('done'); sb.classList.remove('warn');
+        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">alle ' + fmtTime(ls.when) + ' ✓</span>';
+        sb.setAttribute('data-done', '1'); sb.setAttribute('data-id', ls.id);
       } else {
-        sb.classList.remove('done', 'warn');
-        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">mai registrata</span>';
+        sb.classList.remove('done');
+        var lastS = sAll.length ? sAll[sAll.length - 1] : null;
+        var hrs = lastS ? (Date.now() - lastS.when) / 3600000 : null;
+        sb.classList.toggle('warn', hrs != null && hrs > 48);
+        sb.innerHTML = '<span class="big">🧼</span>Sterilizzazione<span class="st">' +
+          (lastS ? 'nessuna qui · ultima ' + fmtAgo(lastS.when) + (hrs > 48 ? ' ⚠️' : '') : 'mai registrata') + '</span>';
+        sb.removeAttribute('data-done'); sb.removeAttribute('data-id');
       }
+      // Supposta (multiple)
+      var pb = $('#supBtn');
+      var pEv = dayEvents('supposta');
+      var pAll = extrasList('supposta');
+      var lastP = pAll.length ? pAll[pAll.length - 1] : null;
+      pb.classList.remove('done', 'warn');
+      pb.innerHTML = '<span class="big">🌡️</span>Supposta Dafalgan<span class="st">' +
+        (pEv.length ? pEv.length + ' nel giorno' : 'nessuna nel giorno') +
+        (lastP ? ' · ultima ' + fmtAgo(lastP.when) : '') + '</span>';
+    }
+    function openRoutineModal(type) {
+      routineType = type;
+      var meta = type === 'vitd' ? { e: '💊', t: 'Vit. D', h: 8 }
+               : type === 'steril' ? { e: '🧼', t: 'Sterilizzazione', h: 20 }
+               : { e: '🌡️', t: 'Supposta Dafalgan', h: 22 };
+      $('#rTitle').textContent = meta.e + ' ' + meta.t + ' · registra';
+      var base;
+      if (dayOffset === 0) base = Date.now();
+      else { var d = new Date(selDayStart()); d.setHours(meta.h, 0, 0, 0); base = d.getTime(); }
+      $('#rWhen').value = toLocalInput(base);
+      $('#btnRemoveLast').style.display = (type === 'supposta' && dayEvents(type).length) ? '' : 'none';
+      $('#modalRoutine').classList.add('open');
     }
     $('#vitdBtn').addEventListener('click', function () {
       if (this.getAttribute('data-done')) {
         var id = this.getAttribute('data-id');
-        if (confirm('Rimuovere la Vit. D segnata oggi?')) refExt.child(id).remove();
-      } else {
-        refExt.push({ type: 'vitd', when: Date.now() });
-        toast('Vit. D segnata 💊');
-      }
+        if (confirm('Rimuovere la Vit. D di questo giorno?')) refExt.child(id).remove();
+      } else if (dayOffset === 0) {
+        refExt.push({ type: 'vitd', when: Date.now() }); toast('Vit. D segnata 💊');
+      } else openRoutineModal('vitd');
     });
     $('#sterBtn').addEventListener('click', function () {
-      refExt.push({ type: 'steril', when: Date.now() });
-      toast('Sterilizzazione segnata 🧼');
+      if (this.getAttribute('data-done')) {
+        var id = this.getAttribute('data-id');
+        if (confirm('Rimuovere la sterilizzazione di questo giorno?')) refExt.child(id).remove();
+      } else if (dayOffset === 0) {
+        refExt.push({ type: 'steril', when: Date.now() }); toast('Sterilizzazione segnata 🧼');
+      } else openRoutineModal('steril');
+    });
+    $('#supBtn').addEventListener('click', function () { openRoutineModal('supposta'); });
+    $('#btnSaveR').addEventListener('click', function () {
+      var when = new Date($('#rWhen').value).getTime();
+      if (isNaN(when)) when = Date.now();
+      refExt.push({ type: routineType, when: when });
+      $('#modalRoutine').classList.remove('open');
+      toast('Salvato ✓');
+    });
+    $('#btnRemoveLast').addEventListener('click', function () {
+      var evs = dayEvents(routineType);
+      if (evs.length && confirm('Rimuovere l\'ultima supposta del giorno?')) {
+        refExt.child(evs[evs.length - 1].id).remove();
+        $('#modalRoutine').classList.remove('open');
+        toast('Rimossa 🗑️');
+      }
     });
 
     // ===== RENDER BIBERON =====
@@ -437,7 +525,7 @@
       var all = globalList();
       var s = selDayStart(), e = selDayEnd();
       var list = all.filter(function (o) { return o.when >= s && o.when < e; });
-      var tot = list.reduce(function (sum, o) { return sum + (Number(o.ml) || 0); }, 0);
+      var tot = list.reduce(function (sum, o) { return sum + (Number(realMlOf(o)) || 0); }, 0);
       $('#totMl').textContent = tot + ' ml';
       var sub = list.length + (list.length === 1 ? ' biberon' : ' biberon') + (dayOffset === 0 ? ' oggi' : '');
       if (dayOffset === 0 && all.length) sub += ' · ultimo ' + fmtAgo(all[0].when);
@@ -452,13 +540,14 @@
         var idx = all.indexOf(o);
         var prev = idx >= 0 && idx + 1 < all.length ? all[idx + 1] : null;
         var gap = prev ? ' · ⏳ ' + fmtDur(o.when - prev.when) + ' dal precedente' : '';
+        var real = realMlOf(o);
         var w = whoMeta(o.who); var d = new Date(o.when);
         return '<div class="row-wrap">' +
           '<div class="sw-bg sw-left"><span class="ico">✏️</span>Modifica</div>' +
           '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
           '<div class="row" data-id="' + esc(o.id) + '" data-kind="bib">' +
             '<span class="who">' + w.emoji + '</span>' +
-            '<span class="info"><span class="ml">' + esc(o.ml) + ' ml' + (o.flat ? ' 🫧' : '') + '</span><br>' +
+            '<span class="info"><span class="ml">' + esc(o.ml) + ' ml' + (real !== o.ml ? ' <span class="real">≈' + real + '</span>' : '') + (o.flat ? ' 🫧' : '') + '</span><br>' +
             '<span class="time">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' · ' + w.label + gap + '</span>' +
             (o.note ? '<span class="note">📝 ' + esc(o.note) + '</span>' : '') +
           '</span></div></div>';
@@ -585,7 +674,7 @@
     });
     var closers = document.querySelectorAll('[data-close]');
     for (var i = 0; i < closers.length; i++) {
-      closers[i].addEventListener('click', function () { closeForm(); closeGForm(); });
+      closers[i].addEventListener('click', function () { closeForm(); closeGForm(); $('#modalRoutine').classList.remove('open'); });
     }
 
     $('#btnSave').addEventListener('click', function () {
@@ -593,7 +682,7 @@
       if (!ml || ml <= 0) { toast('Inserisci i ml'); return; }
       var when = new Date($('#fWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
-      var data = { ml: ml, who: selWho, when: when, note: $('#fNote').value.trim(), flat: selFlat ? true : null };
+      var data = { ml: ml, realMl: (ML_REAL[ml] != null ? ML_REAL[ml] : ml), who: selWho, when: when, note: $('#fNote').value.trim(), flat: selFlat ? true : null };
       if (editingId) refBib.child(editingId).update(data); else refBib.push(data);
       closeForm();
       toast('Salvato 🍼');
@@ -683,13 +772,49 @@
       });
     })();
 
+    // ===== PULL TO REFRESH =====
+    (function () {
+      var active = false, startY = 0, startX = 0, dy = 0;
+      var el = $('#ptr');
+      document.addEventListener('touchstart', function (e) {
+        if (window.scrollY > 4) { active = false; return; }
+        active = true; startY = e.touches[0].clientY; startX = e.touches[0].clientX; dy = 0;
+      }, { passive: true });
+      document.addEventListener('touchmove', function (e) {
+        if (!active) return;
+        var y = e.touches[0].clientY, x = e.touches[0].clientX;
+        dy = y - startY;
+        var dx = Math.abs(x - startX);
+        if (dx > dy) { active = false; el.classList.remove('show', 'ready'); return; }
+        if (dy > 0) {
+          el.classList.add('show');
+          el.classList.toggle('ready', dy > 90);
+          el.textContent = dy > 90 ? '🔄 Rilascia per aggiornare' : '⬇️ Trascina per aggiornare';
+          if (dy > 10) e.preventDefault();
+        } else {
+          el.classList.remove('show', 'ready');
+        }
+      }, { passive: false });
+      document.addEventListener('touchend', function () {
+        if (active && dy > 90) {
+          toast('Aggiornato 🔄');
+          refBib.once('value', function (s) { items = s.val() || {}; renderBib(); });
+          refMis.once('value', function (s) { measures = s.val() || {}; renderGrowth(); });
+          refExt.once('value', function (s) { extras = s.val() || {}; renderRoutine(); });
+          renderTop();
+        }
+        el.classList.remove('show', 'ready');
+        active = false; dy = 0;
+      });
+    })();
+
     renderTop();
     renderDaybar();
     buildQuick();
     buildWho();
     applyTheme();
     setView('bib');
-    setInterval(renderTop, 60000);
+    setInterval(function () { renderTop(); renderBib(); renderRoutine(); }, 60000);
   </script>
 </body>
 </html>
