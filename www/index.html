@@ -191,8 +191,9 @@
     </section>
     <section class="routine">
       <button id="vitdBtn" class="rout" type="button"><span class="big">💊</span>Vit. D<span class="st">…</span></button>
+      <button id="bigaiaBtn" class="rout" type="button"><span class="big">🦠</span>Bigaia<span class="st">…</span></button>
       <button id="sterBtn" class="rout" type="button"><span class="big">🧼</span>Sterilizzazione<span class="st">…</span></button>
-      <button id="supBtn" class="rout wide" type="button"><span class="big">🌡️</span>Supposta Dafalgan<span class="st">…</span></button>
+      <button id="supBtn" class="rout" type="button"><span class="big">🌡️</span>Supposta Dafalgan<span class="st">…</span></button>
     </section>
     <section id="list" class="list"></section>
     <p class="ver" id="verLabel"></p>
@@ -441,6 +442,19 @@
         vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">' + (dayOffset === 0 ? 'non data oggi' : 'non data in questo giorno') + '</span>';
         vb.removeAttribute('data-done'); vb.removeAttribute('data-id');
       }
+      // Bigaia / fermenti (una al giorno)
+      var bb = $('#bigaiaBtn');
+      var bEv = dayEvents('bigaia');
+      if (bEv.length) {
+        var lb = bEv[bEv.length - 1];
+        bb.classList.add('done'); bb.classList.remove('warn');
+        bb.innerHTML = '<span class="big">🦠</span>Bigaia<span class="st">data alle ' + fmtTime(lb.when) + ' ✓</span>';
+        bb.setAttribute('data-done', '1'); bb.setAttribute('data-id', lb.id);
+      } else {
+        bb.classList.remove('done', 'warn');
+        bb.innerHTML = '<span class="big">🦠</span>Bigaia<span class="st">' + (dayOffset === 0 ? 'non data oggi' : 'non data in questo giorno') + '</span>';
+        bb.removeAttribute('data-done'); bb.removeAttribute('data-id');
+      }
       // Sterilizzazione (ultima + stato giorno)
       var sb = $('#sterBtn');
       var sEv = dayEvents('steril');
@@ -472,8 +486,9 @@
     function openRoutineModal(type) {
       routineType = type;
       var meta = type === 'vitd' ? { e: '💊', t: 'Vit. D', h: 8 }
-               : type === 'steril' ? { e: '🧼', t: 'Sterilizzazione', h: 20 }
-               : { e: '🌡️', t: 'Supposta Dafalgan', h: 22 };
+                 : type === 'bigaia' ? { e: '🦠', t: 'Bigaia (fermenti)', h: 8 }
+                 : type === 'steril' ? { e: '🧼', t: 'Sterilizzazione', h: 20 }
+                 : { e: '🌡️', t: 'Supposta Dafalgan', h: 22 };
       $('#rTitle').textContent = meta.e + ' ' + meta.t + ' · registra';
       var base;
       if (dayOffset === 0) base = Date.now();
@@ -489,6 +504,14 @@
       } else if (dayOffset === 0) {
         refExt.push({ type: 'vitd', when: Date.now() }); toast('Vit. D segnata 💊');
       } else openRoutineModal('vitd');
+    });
+    $('#bigaiaBtn').addEventListener('click', function () {
+      if (this.getAttribute('data-done')) {
+        var id = this.getAttribute('data-id');
+        if (confirm('Rimuovere la Bigaia di questo giorno?')) refExt.child(id).remove();
+      } else if (dayOffset === 0) {
+        refExt.push({ type: 'bigaia', when: Date.now() }); toast('Bigaia segnata 🦠');
+      } else openRoutineModal('bigaia');
     });
     $('#sterBtn').addEventListener('click', function () {
       if (this.getAttribute('data-done')) {
