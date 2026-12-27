@@ -29,6 +29,12 @@
     .muted { color: var(--muted); }
     .hidden { display: none !important; }
 
+    .previewbar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: #ffb020; color: #3b2b35; text-align: center;
+      font-weight: 900; font-size: 12px; padding: 7px;
+    }
+
     .ptr {
       position: fixed; top: 0; left: 0; right: 0; z-index: 40;
       padding: calc(env(safe-area-inset-top) + 6px) 0 6px;
@@ -47,6 +53,9 @@
     .topbar h1 { margin: 0; font-size: 20px; letter-spacing: -.03em; }
     .topbar p { margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
     .topbar-btns { display: flex; align-items: center; gap: 8px; }
+    .tabs { display: flex; gap: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+    .tab { border: 0; background: transparent; border-radius: 9px; padding: 6px 10px; font-size: 15px; }
+    .tab.sel { background: var(--accent); color: #fff; }
     .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; font-size: 16px; }
     .icon-btn:disabled { opacity: .35; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #d94a5f; flex: 0 0 auto; }
@@ -69,13 +78,19 @@
     .total strong { display: block; font-size: 34px; letter-spacing: -.05em; }
     .total small { display: block; margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--muted); }
 
+    .livecard {
+      border: 1px solid var(--line); border-radius: 18px; padding: 14px;
+      background: var(--card); box-shadow: var(--shadow); text-align: center; font-weight: 900;
+    }
+    .livecard .big { display: block; font-size: 26px; margin-bottom: 4px; }
+    .livecard.asleep { background: linear-gradient(135deg, var(--accent-soft), var(--card)); }
+
     .routine { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .rout {
       border: 1px solid var(--line); background: var(--card); border-radius: 18px;
       padding: 12px 14px; text-align: left; box-shadow: var(--shadow);
       font-weight: 900; font-size: 14px; line-height: 1.2;
     }
-    .rout.wide { grid-column: 1 / -1; }
     .rout .big { display: block; font-size: 22px; margin-bottom: 4px; }
     .rout .st { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 700; }
     .rout.done .st { color: #3ecf8e; }
@@ -165,6 +180,7 @@
 </head>
 <body>
   <div id="ptr" class="ptr">⬇️ Trascina per aggiornare</div>
+  <div id="previewBar" class="previewbar hidden">🧪 ANTEPRIMA · dati di test, non reali</div>
 
   <header class="topbar">
     <div>
@@ -172,7 +188,11 @@
       <p id="topDate">…</p>
     </div>
     <div class="topbar-btns">
-      <button id="viewBtn" class="icon-btn" type="button" aria-label="Cambia vista">📏</button>
+      <div class="tabs" id="tabs">
+        <button class="tab sel" type="button" data-view="bib">🍼</button>
+        <button class="tab" type="button" data-view="growth">📏</button>
+        <button class="tab" type="button" data-view="sleep">😴</button>
+      </div>
       <button id="themeBtn" class="icon-btn" type="button" aria-label="Tema">🌓</button>
       <div id="connDot" class="dot" title="Connessione al server"></div>
     </div>
@@ -205,6 +225,22 @@
       <small id="lastGSub">nessuna misura registrata</small>
     </section>
     <section id="glist" class="list"></section>
+  </main>
+
+  <main id="viewSleep" class="hidden">
+    <section class="daybar">
+      <button id="sDayPrev" class="icon-btn" type="button" aria-label="Giorno precedente">‹</button>
+      <button id="sDayLabel" class="day-label" type="button">Oggi</button>
+      <button id="sDayNext" class="icon-btn" type="button" aria-label="Giorno successivo">›</button>
+      <input id="sDayPick" class="hidden-pick" type="date">
+    </section>
+    <section class="total">
+      <strong id="totSleep">0m</strong>
+      <small id="totSleepCount">0 nanne</small>
+    </section>
+    <section id="liveCard" class="livecard"><span class="big">☀️</span>Sveglio</section>
+    <button id="liveBtn" class="btn btn-primary" type="button">🌙 Inizia nanna</button>
+    <section id="slist" class="list"></section>
   </main>
 
   <button id="fabAdd" class="fab" type="button">+ Biberon</button>
@@ -292,16 +328,38 @@
     </div>
   </div>
 
+  <div id="modalSleep" class="modal">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h3 id="slFormTitle">😴 Nuova nanna</h3>
+        <button class="icon-btn" type="button" data-close>✕</button>
+      </div>
+      <label class="field">
+        <span class="field-label">Inizio</span>
+        <input id="slStart" type="datetime-local">
+      </label>
+      <label class="field">
+        <span class="field-label">Fine (vuota = in corso)</span>
+        <input id="slEnd" type="datetime-local">
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-ghost" type="button" data-close>Annulla</button>
+        <button id="btnSaveSl" class="btn btn-primary" type="button">💾 Salva</button>
+      </div>
+      <button id="btnDeleteSl" class="btn btn-danger btn-wide" type="button" style="display:none;">🗑️ Elimina</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
   <script>
     // ===== CONFIGURAZIONE =====
+    var PREVIEW = location.search.indexOf('preview') >= 0;
     var FIREBASE_DB_URL = 'https://registro-biberon-default-rtdb.europe-west1.firebasedatabase.app';
-    var FAMILY_NODE = 'nido-8f3k2q';
+    var FAMILY_NODE = PREVIEW ? 'preview-test' : 'nido-8f3k2q';
     var QUICK_ML = [60, 90, 120, 150, 180, 210, 240, 270, 300];
-    // Conversione acqua -> ml reali col mix polvere (dati Aptamil). Correggi qui se serve.
     var ML_REAL = { 60:70, 90:100, 120:130, 150:170, 180:200, 210:230, 240:260, 270:290, 300:320 };
     var WHO = [
       { id: 'mamma', label: 'Mamma', emoji: '👩' },
@@ -315,9 +373,10 @@
     var refBib = db.ref(FAMILY_NODE + '/biberon');
     var refMis = db.ref(FAMILY_NODE + '/misure');
     var refExt = db.ref(FAMILY_NODE + '/extra');
+    var refSlp = db.ref(FAMILY_NODE + '/sonno');
 
-    var items = {}, measures = {}, extras = {};
-    var editingId = null, editingGId = null, routineType = null;
+    var items = {}, measures = {}, extras = {}, sleeps = {};
+    var editingId = null, editingGId = null, editingSlId = null, routineType = null;
     var selWho = WHO[0].id, selFlat = false;
     var view = 'bib';
     var dayOffset = 0;
@@ -357,6 +416,8 @@
       return g + 'g' + (rh ? ' ' + rh + 'h' : '') + ' fa';
     }
 
+    if (PREVIEW) $('#previewBar').classList.remove('hidden');
+
     // ===== TEMA =====
     function applyTheme() {
       var dark = themeMode === 'dark' || (themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -382,11 +443,16 @@
       view = v;
       $('#viewBiberon').classList.toggle('hidden', v !== 'bib');
       $('#viewGrowth').classList.toggle('hidden', v !== 'growth');
-      $('#viewBtn').textContent = v === 'bib' ? '📏' : '🍼';
-      $('#fabAdd').textContent = v === 'bib' ? '+ Biberon' : '+ Misura';
-      $('#appTitle').textContent = v === 'bib' ? '🍼 Biberon' : '📏 Crescita';
+      $('#viewSleep').classList.toggle('hidden', v !== 'sleep');
+      var tabs = document.querySelectorAll('.tab');
+      for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('sel', tabs[i].getAttribute('data-view') === v);
+      $('#fabAdd').textContent = v === 'bib' ? '+ Biberon' : (v === 'growth' ? '+ Misura' : '+ Nanna');
+      $('#appTitle').textContent = v === 'bib' ? '🍼 Biberon' : (v === 'growth' ? '📏 Crescita' : '😴 Sonno');
     }
-    $('#viewBtn').addEventListener('click', function () { setView(view === 'bib' ? 'growth' : 'bib'); });
+    $('#tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-view]'); if (!b) return;
+      setView(b.getAttribute('data-view'));
+    });
 
     function renderTop() {
       var t = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -404,19 +470,32 @@
       return d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
     }
     function renderDaybar() {
-      $('#dayLabel').textContent = dayLabelText();
-      $('#dayNext').disabled = dayOffset >= 0;
+      var t = dayLabelText();
+      $('#dayLabel').textContent = t; $('#sDayLabel').textContent = t;
+      $('#dayNext').disabled = dayOffset >= 0; $('#sDayNext').disabled = dayOffset >= 0;
     }
-    $('#dayPrev').addEventListener('click', function () { dayOffset--; renderDaybar(); renderBib(); renderRoutine(); });
-    $('#dayNext').addEventListener('click', function () { if (dayOffset < 0) { dayOffset++; renderDaybar(); renderBib(); renderRoutine(); } });
-    $('#dayLabel').addEventListener('click', function () { $('#dayPick').showPicker ? $('#dayPick').showPicker() : $('#dayPick').click(); });
-    $('#dayPick').addEventListener('change', function () {
-      var v = $('#dayPick').value;
+    function changeDay(delta) {
+      var next = dayOffset + delta;
+      if (next > 0) return;
+      dayOffset = next;
+      renderAllViews();
+    }
+    function pickDay(inputEl) {
+      var v = inputEl.value;
       if (!v) return;
       var picked = dayStartOf(new Date(v + 'T12:00').getTime());
       dayOffset = Math.round((picked - dayStartOf(Date.now())) / 86400000);
-      renderDaybar(); renderBib(); renderRoutine();
-    });
+      renderAllViews();
+    }
+    function renderAllViews() { renderDaybar(); renderBib(); renderRoutine(); renderSleep(); }
+    $('#dayPrev').addEventListener('click', function () { changeDay(-1); });
+    $('#dayNext').addEventListener('click', function () { changeDay(1); });
+    $('#sDayPrev').addEventListener('click', function () { changeDay(-1); });
+    $('#sDayNext').addEventListener('click', function () { changeDay(1); });
+    $('#dayLabel').addEventListener('click', function () { $('#dayPick').showPicker ? $('#dayPick').showPicker() : $('#dayPick').click(); });
+    $('#sDayLabel').addEventListener('click', function () { $('#sDayPick').showPicker ? $('#sDayPick').showPicker() : $('#sDayPick').click(); });
+    $('#dayPick').addEventListener('change', function () { pickDay(this); });
+    $('#sDayPick').addEventListener('change', function () { pickDay(this); });
 
     // ===== ROUTINE =====
     function extrasList(type) {
@@ -429,9 +508,7 @@
       return extrasList(type).filter(function (o) { return o.when >= s && o.when < e; });
     }
     function renderRoutine() {
-      // Vit. D (una al giorno)
-      var vb = $('#vitdBtn');
-      var vEv = dayEvents('vitd');
+      var vb = $('#vitdBtn'); var vEv = dayEvents('vitd');
       if (vEv.length) {
         var lv = vEv[vEv.length - 1];
         vb.classList.add('done'); vb.classList.remove('warn');
@@ -442,9 +519,7 @@
         vb.innerHTML = '<span class="big">💊</span>Vit. D<span class="st">' + (dayOffset === 0 ? 'non data oggi' : 'non data in questo giorno') + '</span>';
         vb.removeAttribute('data-done'); vb.removeAttribute('data-id');
       }
-      // Bigaia / fermenti (una al giorno)
-      var bb = $('#bigaiaBtn');
-      var bEv = dayEvents('bigaia');
+      var bb = $('#bigaiaBtn'); var bEv = dayEvents('bigaia');
       if (bEv.length) {
         var lb = bEv[bEv.length - 1];
         bb.classList.add('done'); bb.classList.remove('warn');
@@ -455,10 +530,7 @@
         bb.innerHTML = '<span class="big">🦠</span>Bigaia<span class="st">' + (dayOffset === 0 ? 'non data oggi' : 'non data in questo giorno') + '</span>';
         bb.removeAttribute('data-done'); bb.removeAttribute('data-id');
       }
-      // Sterilizzazione (ultima + stato giorno)
-      var sb = $('#sterBtn');
-      var sEv = dayEvents('steril');
-      var sAll = extrasList('steril');
+      var sb = $('#sterBtn'); var sEv = dayEvents('steril'); var sAll = extrasList('steril');
       if (sEv.length) {
         var ls = sEv[sEv.length - 1];
         sb.classList.add('done'); sb.classList.remove('warn');
@@ -473,10 +545,7 @@
           (lastS ? 'nessuna qui · ultima ' + fmtAgo(lastS.when) + (hrs > 48 ? ' ⚠️' : '') : 'mai registrata') + '</span>';
         sb.removeAttribute('data-done'); sb.removeAttribute('data-id');
       }
-      // Supposta (multiple)
-      var pb = $('#supBtn');
-      var pEv = dayEvents('supposta');
-      var pAll = extrasList('supposta');
+      var pb = $('#supBtn'); var pEv = dayEvents('supposta'); var pAll = extrasList('supposta');
       var lastP = pAll.length ? pAll[pAll.length - 1] : null;
       pb.classList.remove('done', 'warn');
       pb.innerHTML = '<span class="big">🌡️</span>Supposta Dafalgan<span class="st">' +
@@ -498,28 +567,19 @@
       $('#modalRoutine').classList.add('open');
     }
     $('#vitdBtn').addEventListener('click', function () {
-      if (this.getAttribute('data-done')) {
-        var id = this.getAttribute('data-id');
-        if (confirm('Rimuovere la Vit. D di questo giorno?')) refExt.child(id).remove();
-      } else if (dayOffset === 0) {
-        refExt.push({ type: 'vitd', when: Date.now() }); toast('Vit. D segnata 💊');
-      } else openRoutineModal('vitd');
+      if (this.getAttribute('data-done')) { var id = this.getAttribute('data-id'); if (confirm('Rimuovere la Vit. D di questo giorno?')) refExt.child(id).remove(); }
+      else if (dayOffset === 0) { refExt.push({ type: 'vitd', when: Date.now() }); toast('Vit. D segnata 💊'); }
+      else openRoutineModal('vitd');
     });
     $('#bigaiaBtn').addEventListener('click', function () {
-      if (this.getAttribute('data-done')) {
-        var id = this.getAttribute('data-id');
-        if (confirm('Rimuovere la Bigaia di questo giorno?')) refExt.child(id).remove();
-      } else if (dayOffset === 0) {
-        refExt.push({ type: 'bigaia', when: Date.now() }); toast('Bigaia segnata 🦠');
-      } else openRoutineModal('bigaia');
+      if (this.getAttribute('data-done')) { var id = this.getAttribute('data-id'); if (confirm('Rimuovere la Bigaia di questo giorno?')) refExt.child(id).remove(); }
+      else if (dayOffset === 0) { refExt.push({ type: 'bigaia', when: Date.now() }); toast('Bigaia segnata 🦠'); }
+      else openRoutineModal('bigaia');
     });
     $('#sterBtn').addEventListener('click', function () {
-      if (this.getAttribute('data-done')) {
-        var id = this.getAttribute('data-id');
-        if (confirm('Rimuovere la sterilizzazione di questo giorno?')) refExt.child(id).remove();
-      } else if (dayOffset === 0) {
-        refExt.push({ type: 'steril', when: Date.now() }); toast('Sterilizzazione segnata 🧼');
-      } else openRoutineModal('steril');
+      if (this.getAttribute('data-done')) { var id = this.getAttribute('data-id'); if (confirm('Rimuovere la sterilizzazione di questo giorno?')) refExt.child(id).remove(); }
+      else if (dayOffset === 0) { refExt.push({ type: 'steril', when: Date.now() }); toast('Sterilizzazione segnata 🧼'); }
+      else openRoutineModal('steril');
     });
     $('#supBtn').addEventListener('click', function () { openRoutineModal('supposta'); });
     $('#btnSaveR').addEventListener('click', function () {
@@ -536,6 +596,97 @@
         $('#modalRoutine').classList.remove('open');
         toast('Rimossa 🗑️');
       }
+    });
+
+    // ===== SONNO =====
+    function sleepList() {
+      return Object.keys(sleeps).map(function (k) { var o = sleeps[k]; o.id = k; return o; })
+        .filter(function (o) { return o && o.start; })
+        .sort(function (a, b) { return a.start - b.start; });
+    }
+    function openSleeps() { return sleepList().filter(function (o) { return !o.end; }); }
+    function sleepDur(o) { return (o.end || Date.now()) - o.start; }
+    function daySleeps() {
+      var s = selDayStart(), e = selDayEnd();
+      return sleepList().filter(function (o) { return o.start >= s && o.start < e; });
+    }
+    function renderSleep() {
+      var ds = daySleeps();
+      var tot = ds.reduce(function (s, o) { return s + sleepDur(o); }, 0);
+      $('#totSleep').textContent = fmtDur(tot);
+      $('#totSleepCount').textContent = ds.length + (ds.length === 1 ? ' nanna' : ' nanne') + (dayOffset === 0 ? ' oggi' : '');
+
+      var op = openSleeps();
+      var lc = $('#liveCard'), lb = $('#liveBtn');
+      if (op.length) {
+        var o = op[op.length - 1];
+        lc.classList.add('asleep');
+        lc.innerHTML = '<span class="big">😴</span>Sta dormendo da ' + fmtDur(Date.now() - o.start);
+        lb.textContent = '☀️ Segna sveglia';
+      } else {
+        lc.classList.remove('asleep');
+        var cl = sleepList().filter(function (x) { return x.end; });
+        var last = cl.length ? cl[cl.length - 1] : null;
+        lc.innerHTML = '<span class="big">☀️</span>Sveglio' + (last ? ' da ' + fmtDur(Date.now() - last.end) : '');
+        lb.textContent = '🌙 Inizia nanna';
+      }
+
+      var box = $('#slist');
+      if (!ds.length) { box.innerHTML = '<div class="empty">😴 Nessuna nanna in questo giorno.</div>'; return; }
+      box.innerHTML = ds.slice().reverse().map(function (o) {
+        var d = new Date(o.start);
+        var endTxt = o.end ? '→ ' + fmtTime(o.end) : '→ in corso';
+        return '<div class="row-wrap">' +
+          '<div class="sw-bg sw-left"><span class="ico">✏️</span>Modifica</div>' +
+          '<div class="sw-bg sw-right">Elimina<span class="ico">🗑️</span></div>' +
+          '<div class="row" data-id="' + esc(o.id) + '" data-kind="slp">' +
+            '<span class="who">😴</span>' +
+            '<span class="info"><span class="ml">' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + endTxt + '</span><br>' +
+            '<span class="time">' + fmtDur(sleepDur(o)) + '</span></span>' +
+          '</div></div>';
+      }).join('');
+    }
+    $('#liveBtn').addEventListener('click', function () {
+      var op = openSleeps();
+      if (op.length) {
+        refSlp.child(op[op.length - 1].id).update({ end: Date.now() });
+        toast('Sveglia segnata ☀️');
+      } else {
+        refSlp.push({ start: Date.now(), end: null });
+        toast('Nanna iniziata 🌙');
+      }
+    });
+
+    function openSlForm(id) {
+      editingSlId = id || null;
+      $('#slFormTitle').textContent = id ? '✏️ Modifica nanna' : '😴 Nuova nanna';
+      $('#btnDeleteSl').style.display = id ? '' : 'none';
+      if (id && sleeps[id]) {
+        var o = sleeps[id];
+        $('#slStart').value = toLocalInput(o.start);
+        $('#slEnd').value = o.end ? toLocalInput(o.end) : '';
+      } else {
+        $('#slStart').value = toLocalInput(Date.now());
+        $('#slEnd').value = '';
+      }
+      $('#modalSleep').classList.add('open');
+    }
+    function closeSlForm() { $('#modalSleep').classList.remove('open'); editingSlId = null; }
+    $('#btnSaveSl').addEventListener('click', function () {
+      var start = new Date($('#slStart').value).getTime();
+      if (isNaN(start)) start = Date.now();
+      var endV = $('#slEnd').value;
+      var end = endV ? new Date(endV).getTime() : null;
+      if (end && isNaN(end)) end = null;
+      if (end && end <= start) { toast('La fine deve essere dopo l\'inizio'); return; }
+      var data = { start: start, end: end };
+      if (editingSlId) refSlp.child(editingSlId).update(data); else refSlp.push(data);
+      closeSlForm();
+      toast('Salvato 😴');
+    });
+    $('#btnDeleteSl').addEventListener('click', function () {
+      if (!editingSlId) return;
+      if (confirm('Eliminare questa nanna?')) { refSlp.child(editingSlId).remove(); closeSlForm(); toast('Eliminata 🗑️'); }
     });
 
     // ===== RENDER BIBERON =====
@@ -555,10 +706,7 @@
       $('#totCount').textContent = sub;
 
       var box = $('#list');
-      if (!list.length) {
-        box.innerHTML = '<div class="empty">👶 Nessun biberon in questo giorno.</div>';
-        return;
-      }
+      if (!list.length) { box.innerHTML = '<div class="empty">👶 Nessun biberon in questo giorno.</div>'; return; }
       box.innerHTML = list.map(function (o) {
         var idx = all.indexOf(o);
         var prev = idx >= 0 && idx + 1 < all.length ? all[idx + 1] : null;
@@ -582,7 +730,6 @@
       var list = Object.keys(measures).map(function (k) { var o = measures[k]; o.id = k; return o; })
         .filter(function (o) { return o && o.when; })
         .sort(function (a, b) { return b.when - a.when; });
-
       if (!list.length) {
         $('#lastG').textContent = '—';
         $('#lastGSub').textContent = 'nessuna misura registrata';
@@ -596,7 +743,6 @@
       $('#lastG').textContent = parts.join(' · ') || '—';
       var ld = new Date(last.when);
       $('#lastGSub').textContent = 'ultima misura: ' + ld.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
-
       $('#glist').innerHTML = list.map(function (o) {
         var d = new Date(o.when);
         var p = [];
@@ -617,6 +763,7 @@
     refBib.on('value', function (snap) { items = snap.val() || {}; renderBib(); });
     refMis.on('value', function (snap) { measures = snap.val() || {}; renderGrowth(); });
     refExt.on('value', function (snap) { extras = snap.val() || {}; renderRoutine(); });
+    refSlp.on('value', function (snap) { sleeps = snap.val() || {}; renderSleep(); });
     db.ref('.info/connected').on('value', function (snap) { $('#connDot').classList.toggle('on', snap.val() === true); });
 
     // ===== FORM BIBERON =====
@@ -638,8 +785,7 @@
       if (id && items[id]) {
         var o = items[id];
         $('#fMl').value = o.ml || '';
-        selWho = o.who || WHO[0].id;
-        selFlat = !!o.flat;
+        selWho = o.who || WHO[0].id; selFlat = !!o.flat;
         $('#fWhen').value = toLocalInput(o.when);
         $('#fNote').value = o.note || '';
       } else {
@@ -674,7 +820,9 @@
 
     // ===== EVENTI UI =====
     $('#fabAdd').addEventListener('click', function () {
-      if (view === 'bib') openForm(null); else openGForm(null);
+      if (view === 'bib') openForm(null);
+      else if (view === 'growth') openGForm(null);
+      else openSlForm(null);
     });
     $('#quickMl').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ml]'); if (!b) return;
@@ -695,9 +843,14 @@
       var row = e.target.closest('[data-id]'); if (!row) return;
       openGForm(row.getAttribute('data-id'));
     });
+    $('#slist').addEventListener('click', function (e) {
+      if (suppressClick) return;
+      var row = e.target.closest('[data-id]'); if (!row) return;
+      openSlForm(row.getAttribute('data-id'));
+    });
     var closers = document.querySelectorAll('[data-close]');
     for (var i = 0; i < closers.length; i++) {
-      closers[i].addEventListener('click', function () { closeForm(); closeGForm(); $('#modalRoutine').classList.remove('open'); });
+      closers[i].addEventListener('click', function () { closeForm(); closeGForm(); closeSlForm(); $('#modalRoutine').classList.remove('open'); });
     }
 
     $('#btnSave').addEventListener('click', function () {
@@ -707,35 +860,30 @@
       if (isNaN(when)) when = Date.now();
       var data = { ml: ml, realMl: (ML_REAL[ml] != null ? ML_REAL[ml] : ml), who: selWho, when: when, note: $('#fNote').value.trim(), flat: selFlat ? true : null };
       if (editingId) refBib.child(editingId).update(data); else refBib.push(data);
-      closeForm();
-      toast('Salvato 🍼');
+      closeForm(); toast('Salvato 🍼');
     });
     $('#btnDelete').addEventListener('click', function () {
       if (!editingId) return;
       if (confirm('Eliminare questo biberon?')) { refBib.child(editingId).remove(); closeForm(); toast('Eliminato 🗑️'); }
     });
-
     $('#btnSaveG').addEventListener('click', function () {
-      var kg = parseDec($('#fKg').value);
-      var cm = parseDec($('#fCm').value);
+      var kg = parseDec($('#fKg').value); var cm = parseDec($('#fCm').value);
       if (kg == null && cm == null) { toast('Inserisci peso o altezza'); return; }
       var when = new Date($('#fGWhen').value).getTime();
       if (isNaN(when)) when = Date.now();
       var data = { kg: kg, cm: cm, when: when, note: $('#fGNote').value.trim() };
       if (editingGId) refMis.child(editingGId).update(data); else refMis.push(data);
-      closeGForm();
-      toast('Misura salvata 📏');
+      closeGForm(); toast('Misura salvata 📏');
     });
     $('#btnDeleteG').addEventListener('click', function () {
       if (!editingGId) return;
       if (confirm('Eliminare questa misura?')) { refMis.child(editingGId).remove(); closeGForm(); toast('Eliminato 🗑️'); }
     });
 
-    // ===== SWIPE: destra = modifica, sinistra = elimina =====
+    // ===== SWIPE =====
     (function () {
       var TH = 90;
       var row = null, wrap = null, startX = 0, curX = 0;
-
       document.addEventListener('touchstart', function (e) {
         var t = e.target.closest('.row');
         if (!t || !t.getAttribute('data-id')) return;
@@ -743,22 +891,15 @@
         startX = e.touches[0].clientX; curX = startX;
         row.classList.add('swiping');
       }, { passive: true });
-
       document.addEventListener('touchmove', function (e) {
         if (!row) return;
         curX = e.touches[0].clientX;
         var dx = curX - startX;
         var bgL = wrap.querySelector('.sw-left'), bgR = wrap.querySelector('.sw-right');
-        if (dx > 0) {
-          row.style.transform = 'translateX(' + Math.min(dx, 220) + 'px)';
-          bgL.style.opacity = Math.min(dx / TH, 1); bgR.style.opacity = 0;
-        } else {
-          row.style.transform = 'translateX(' + Math.max(dx, -220) + 'px)';
-          bgR.style.opacity = Math.min(-dx / TH, 1); bgL.style.opacity = 0;
-        }
+        if (dx > 0) { row.style.transform = 'translateX(' + Math.min(dx, 220) + 'px)'; bgL.style.opacity = Math.min(dx / TH, 1); bgR.style.opacity = 0; }
+        else { row.style.transform = 'translateX(' + Math.max(dx, -220) + 'px)'; bgR.style.opacity = Math.min(-dx / TH, 1); bgL.style.opacity = 0; }
         if (Math.abs(dx) > 8) e.preventDefault();
       }, { passive: false });
-
       document.addEventListener('touchend', function () {
         if (!row) return;
         var dx = curX - startX;
@@ -767,30 +908,29 @@
         row.classList.remove('swiping');
         suppressClick = Math.abs(dx) > 10;
         setTimeout(function () { suppressClick = false; }, 350);
-
         var reset = function () {
           theRow.style.transform = ''; theRow.style.transition = '';
           var bL = theWrap.querySelector('.sw-left'), bR = theWrap.querySelector('.sw-right');
           if (bL) bL.style.opacity = 0; if (bR) bR.style.opacity = 0;
         };
-
+        var openEdit = function () {
+          if (kind === 'mis') openGForm(id);
+          else if (kind === 'slp') openSlForm(id);
+          else openForm(id);
+        };
+        var doRemove = function () {
+          if (kind === 'mis') refMis.child(id).remove();
+          else if (kind === 'slp') refSlp.child(id).remove();
+          else refBib.child(id).remove();
+          toast('Eliminato 🗑️');
+        };
         if (dx >= TH) {
-          theRow.style.transition = 'transform .2s ease';
-          theRow.style.transform = 'translateX(120%)';
-          setTimeout(function () { reset(); if (kind === 'mis') openGForm(id); else openForm(id); }, 180);
+          theRow.style.transition = 'transform .2s ease'; theRow.style.transform = 'translateX(120%)';
+          setTimeout(function () { reset(); openEdit(); }, 180);
         } else if (dx <= -TH) {
-          theRow.style.transition = 'transform .25s ease';
-          theRow.style.transform = 'translateX(-120%)';
-          setTimeout(function () {
-            if (confirm('Eliminare questo elemento?')) {
-              if (kind === 'mis') refMis.child(id).remove(); else refBib.child(id).remove();
-              toast('Eliminato 🗑️');
-            }
-            reset();
-          }, 220);
-        } else {
-          reset();
-        }
+          theRow.style.transition = 'transform .25s ease'; theRow.style.transform = 'translateX(-120%)';
+          setTimeout(function () { if (confirm('Eliminare questo elemento?')) doRemove(); reset(); }, 220);
+        } else reset();
         row = null; wrap = null;
       });
     })();
@@ -806,17 +946,14 @@
       document.addEventListener('touchmove', function (e) {
         if (!active) return;
         var y = e.touches[0].clientY, x = e.touches[0].clientX;
-        dy = y - startY;
-        var dx = Math.abs(x - startX);
+        dy = y - startY; var dx = Math.abs(x - startX);
         if (dx > dy) { active = false; el.classList.remove('show', 'ready'); return; }
         if (dy > 0) {
           el.classList.add('show');
           el.classList.toggle('ready', dy > 90);
           el.textContent = dy > 90 ? '🔄 Rilascia per aggiornare' : '⬇️ Trascina per aggiornare';
           if (dy > 10) e.preventDefault();
-        } else {
-          el.classList.remove('show', 'ready');
-        }
+        } else el.classList.remove('show', 'ready');
       }, { passive: false });
       document.addEventListener('touchend', function () {
         if (active && dy > 90) {
@@ -824,6 +961,7 @@
           refBib.once('value', function (s) { items = s.val() || {}; renderBib(); });
           refMis.once('value', function (s) { measures = s.val() || {}; renderGrowth(); });
           refExt.once('value', function (s) { extras = s.val() || {}; renderRoutine(); });
+          refSlp.once('value', function (s) { sleeps = s.val() || {}; renderSleep(); });
           renderTop();
         }
         el.classList.remove('show', 'ready');
@@ -832,12 +970,12 @@
     })();
 
     renderTop();
-    renderDaybar();
+    renderAllViews();
     buildQuick();
     buildWho();
     applyTheme();
     setView('bib');
-    setInterval(function () { renderTop(); renderBib(); renderRoutine(); }, 60000);
+    setInterval(function () { renderTop(); renderBib(); renderRoutine(); renderSleep(); }, 60000);
   </script>
 </body>
 </html>
